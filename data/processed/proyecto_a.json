@@ -1,0 +1,307 @@
+{
+  "proyecto": "Proyecto A",
+  "descripcion": "Camino vecinal rural en la sierra norte del Perú, ~210,000 m². Caso CA-893 anonimizado.",
+  "solucion_pedida": "mejoramiento",
+  "origen_datos": "Anexos A-D de Contexto_caso_AADP.pdf (transcripción de la memoria de cálculo y del estudio de tráfico).",
+  "documentos": {
+    "estudio_suelos": {
+      "archivo": "INFORME DE SUELOS-samana ok.pdf",
+      "paginas": 47,
+      "calicatas_declaradas": 51,
+      "calicatas_en_texto": 32,
+      "frase_declarada": "treinta y dos (51)",
+      "calicatas_con_datos": 17,
+      "ubicacion_mencionada": "reservorio en otra provincia/región",
+      "nota": "El texto y el número de calicatas no coinciden; además hay párrafos de otro proyecto (reservorio)."
+    },
+    "estudio_trafico": {
+      "archivo": "2. ESTUDIO DE TRAFICO.pdf",
+      "paginas": 83,
+      "estaciones": 7,
+      "esal": 373823,
+      "tipo_calculado": "flexible/semirrígido",
+      "nota": "Para concreto se deben recalcular los ejes equivalentes con otros factores."
+    },
+    "memoria_calculo": {
+      "archivo": "MC Estabilización - CA-893 v.pdf",
+      "paginas": 10,
+      "espesor_cm": 20,
+      "cemento_pct": 3.5,
+      "cemento_tipo": "MH",
+      "equipo": "recicladora",
+      "aditivo": null,
+      "cbr_diseno": 8.13,
+      "nota": "Diseño teórico: la dosificación final se confirma con ensayos de laboratorio."
+    },
+    "presupuesto": {
+      "archivo": "Presupuesto_BTC_-_Con_Recicladora - CA-893.xlsx",
+      "hoja_resumen": {
+        "espesor_cm": 20,
+        "cemento_tipo": "MH",
+        "equipo": "recicladora",
+        "aditivo": null
+      },
+      "hojas_apu": [
+        {
+          "proyecto": "trocha de otra zona",
+          "espesor_cm": 15,
+          "cemento_tipo": "GU",
+          "equipo": "motoniveladora",
+          "aditivo": "líquido"
+        },
+        {
+          "proyecto": "carretera de otra zona",
+          "espesor_cm": 17,
+          "cemento_tipo": "GU",
+          "equipo": "motoniveladora",
+          "aditivo": "líquido"
+        }
+      ]
+    }
+  },
+  "calicatas": [
+    {
+      "calicata": "C-03",
+      "ll": 38.0,
+      "ip": 23.22,
+      "pasa_200": 69.2,
+      "sucs": "CL",
+      "aashto": "A-6(7)",
+      "mds": 1.59,
+      "och": 17.4,
+      "cbr_95": 5.73,
+      "provenance": {"documento": "estudio_suelos", "pagina": 7, "metodo": "ocr", "confianza": 0.94, "coincide_certificado": null}
+    },
+    {
+      "calicata": "C-05",
+      "ll": 30.96,
+      "ip": 20.23,
+      "pasa_200": 32.92,
+      "sucs": "SC",
+      "aashto": "A-2-4(0)",
+      "mds": 1.65,
+      "och": 16.0,
+      "cbr_95": 5.93,
+      "provenance": {"documento": "estudio_suelos", "pagina": 7, "metodo": "ocr", "confianza": 0.94, "coincide_certificado": null}
+    },
+    {
+      "calicata": "C-07",
+      "ll": 25.17,
+      "ip": 18.5,
+      "pasa_200": 35.45,
+      "sucs": "SM",
+      "aashto": "A-2-6(1)",
+      "mds": 1.68,
+      "och": 15.0,
+      "cbr_95": 6.05,
+      "provenance": {"documento": "estudio_suelos", "pagina": 7, "metodo": "ocr", "confianza": 0.93, "coincide_certificado": null}
+    },
+    {
+      "calicata": "C-19",
+      "ll": 35.19,
+      "ip": 23.15,
+      "pasa_200": 49.0,
+      "sucs": "SM",
+      "aashto": "A-2-6(3)",
+      "mds": 1.63,
+      "och": 14.65,
+      "cbr_95": 6.14,
+      "provenance": {"documento": "estudio_suelos", "pagina": 7, "metodo": "ocr", "confianza": 0.93, "coincide_certificado": null}
+    },
+    {
+      "calicata": "C-21",
+      "ll": 33.79,
+      "ip": 26.18,
+      "pasa_200": 55.8,
+      "sucs": "SM",
+      "aashto": "A-2-4(0)",
+      "mds": 1.7,
+      "och": 12.4,
+      "cbr_95": 6.2,
+      "provenance": {"documento": "estudio_suelos", "pagina": 7, "metodo": "ocr", "confianza": 0.93, "coincide_certificado": null}
+    },
+    {
+      "calicata": "C-23",
+      "ll": 35.06,
+      "ip": 26.92,
+      "pasa_200": 55.6,
+      "sucs": "SM",
+      "aashto": "A-2-4(0)",
+      "mds": 1.56,
+      "och": 14.8,
+      "cbr_95": 6.02,
+      "provenance": {"documento": "estudio_suelos", "pagina": 7, "metodo": "ocr", "confianza": 0.92, "coincide_certificado": null}
+    },
+    {
+      "calicata": "C-25",
+      "ll": 26.0,
+      "ip": 21.78,
+      "pasa_200": 61.85,
+      "sucs": "SM",
+      "aashto": "A-2-4(1)",
+      "mds": 1.77,
+      "och": 12.1,
+      "cbr_95": 6.73,
+      "provenance": {"documento": "estudio_suelos", "pagina": 7, "metodo": "ocr", "confianza": 0.92, "coincide_certificado": null}
+    },
+    {
+      "calicata": "C-27",
+      "ll": 37.96,
+      "ip": 29.99,
+      "pasa_200": 40.0,
+      "sucs": "SM",
+      "aashto": "A-2-4(0)",
+      "mds": 1.74,
+      "och": 12.4,
+      "cbr_95": 6.25,
+      "provenance": {"documento": "estudio_suelos", "pagina": 7, "metodo": "ocr", "confianza": 0.92, "coincide_certificado": null}
+    },
+    {
+      "calicata": "C-29",
+      "ll": 37.36,
+      "ip": 26.41,
+      "pasa_200": 31.73,
+      "sucs": "SM",
+      "aashto": "A-2-6(1)",
+      "mds": 1.71,
+      "och": 13.3,
+      "cbr_95": 6.16,
+      "provenance": {"documento": "estudio_suelos", "pagina": 7, "metodo": "ocr", "confianza": 0.92, "coincide_certificado": null}
+    },
+    {
+      "calicata": "C-34",
+      "ll": 28.54,
+      "ip": 20.14,
+      "pasa_200": 24.8,
+      "sucs": "GC",
+      "aashto": "A-2-4(0)",
+      "mds": 2.06,
+      "och": 7.2,
+      "cbr_95": 19.79,
+      "provenance": {"documento": "estudio_suelos", "pagina": 8, "metodo": "ocr", "confianza": 0.95, "coincide_certificado": null}
+    },
+    {
+      "calicata": "C-37",
+      "ll": 37.36,
+      "ip": 26.41,
+      "pasa_200": 22.29,
+      "sucs": "SC",
+      "aashto": "A-2-6(1)",
+      "mds": 1.68,
+      "och": 15.2,
+      "cbr_95": 6.05,
+      "provenance": {"documento": "estudio_suelos", "pagina": 8, "metodo": "ocr", "confianza": 0.93, "coincide_certificado": null}
+    },
+    {
+      "calicata": "C-39",
+      "ll": 45.5,
+      "ip": 32.18,
+      "pasa_200": 35.3,
+      "sucs": "SM",
+      "aashto": "A-4(2)",
+      "mds": 1.7,
+      "och": 15.0,
+      "cbr_95": 6.23,
+      "provenance": {"documento": "estudio_suelos", "pagina": 8, "metodo": "ocr", "confianza": 0.93, "coincide_certificado": null}
+    },
+    {
+      "calicata": "C-41",
+      "ll": 22.86,
+      "ip": 16.06,
+      "pasa_200": 22.45,
+      "sucs": "SM",
+      "aashto": "A-2-4(0)",
+      "mds": 1.72,
+      "och": 10.0,
+      "cbr_95": 11.69,
+      "provenance": {"documento": "estudio_suelos", "pagina": 8, "metodo": "ocr", "confianza": 0.94, "coincide_certificado": null}
+    },
+    {
+      "calicata": "C-43",
+      "ll": 21.17,
+      "ip": 15.05,
+      "pasa_200": 54.6,
+      "sucs": "SM",
+      "aashto": "A-2-4(0)",
+      "mds": 1.9,
+      "och": 12.4,
+      "cbr_95": 8.09,
+      "provenance": {"documento": "estudio_suelos", "pagina": 8, "metodo": "ocr", "confianza": 0.94, "coincide_certificado": null}
+    },
+    {
+      "calicata": "C-45",
+      "ll": 26.88,
+      "ip": 15.25,
+      "pasa_200": 30.5,
+      "sucs": "SC",
+      "aashto": "A-2-6(1)",
+      "mds": 1.72,
+      "och": 14.3,
+      "cbr_95": 8.7,
+      "provenance": {"documento": "estudio_suelos", "pagina": 8, "metodo": "ocr", "confianza": 0.94, "coincide_certificado": null}
+    },
+    {
+      "calicata": "C-47",
+      "ll": 26.72,
+      "ip": 21.29,
+      "pasa_200": 63.92,
+      "sucs": "SM",
+      "aashto": "A-2-4(1)",
+      "mds": 1.9,
+      "och": 9.5,
+      "cbr_95": 7.52,
+      "provenance": {"documento": "estudio_suelos", "pagina": 8, "metodo": "ocr", "confianza": 0.94, "coincide_certificado": null}
+    },
+    {
+      "calicata": "C-49",
+      "ll": 26.93,
+      "ip": 20.79,
+      "pasa_200": 58.58,
+      "sucs": "SM",
+      "aashto": "A-2-4(1)",
+      "mds": 1.77,
+      "och": 11.0,
+      "cbr_95": 6.55,
+      "provenance": {"documento": "estudio_suelos", "pagina": 8, "metodo": "ocr", "confianza": 0.94, "coincide_certificado": null}
+    }
+  ],
+  "trafico": {
+    "esal": 373823,
+    "tipo_calculado": "flexible/semirrígido",
+    "detalle": [
+      {"tipo": "Automóvil", "factor_equivalencia": 0.0, "fc": 0.5, "fd": 1.0, "fp": 1.0, "ee": 100},
+      {"tipo": "Station wagon", "factor_equivalencia": 0.0, "fc": 0.5, "fd": 1.0, "fp": 1.0, "ee": 48},
+      {"tipo": "Camioneta (pickup/panel)", "factor_equivalencia": 0.0, "fc": 0.5, "fd": 1.0, "fp": 1.0, "ee": 210},
+      {"tipo": "Combi rural", "factor_equivalencia": 0.1, "fc": 0.5, "fd": 1.0, "fp": 1.0, "ee": 11479},
+      {"tipo": "Camión 2 ejes", "factor_equivalencia": 4.5, "fc": 0.5, "fd": 1.0, "fp": 1.1, "ee": 309229},
+      {"tipo": "Camión 3 ejes", "factor_equivalencia": 3.3, "fc": 0.5, "fd": 1.0, "fp": 1.1, "ee": 52757}
+    ]
+  },
+  "windepav": {
+    "entrada": {
+      "E_base": 40000,
+      "poisson_base": 0.2,
+      "espesor_base_cm": 20,
+      "E_subrasante": 633,
+      "poisson_subrasante": 0.45,
+      "k1": 9.4162e-07,
+      "k2": 3.291,
+      "k4": 1.365e-09,
+      "k5": 4.477,
+      "radio_cm": 11.5,
+      "separacion_cm": 34.5,
+      "presion_kg_cm2": 4.912,
+      "repeticiones": 373823
+    },
+    "resultados": {
+      "N_adm_fatiga": 4044000,
+      "dano_fatiga": 0.092,
+      "N_adm_compresion": 6219700,
+      "dano_compresion": 0.06,
+      "deflexion_1_100_mm": 35.47,
+      "radio_curvatura_m": 464.42,
+      "E_subrasante_mostrada": 857.6,
+      "cumple": true
+    }
+  }
+}

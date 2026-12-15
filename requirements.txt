@@ -1,0 +1,12 @@
+# Repo de clase: LangChain 1.x + LangGraph
+langchain>=1.3.0
+langgraph>=1.2.0
+langchain-google-genai>=4.0.0
+python-dotenv>=1.0.0
+
+# Núcleo determinista y tests (Fase 1; sin API)
+pydantic>=2.7
+pytest>=8.0
+
+# Lectura de capa de texto PDF (Fase 1.7)
+pypdf>=5.0
