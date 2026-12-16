@@ -139,6 +139,23 @@ Entrega + registro de lecciones (memory / dreaming) ──► siguiente proyecto
 `agents/` (tools + 5 tipos) · `memory/` (4 capas) · `evaluation/` (métricas) ·
 `scripts/` entrypoints finos · `tests/` todo verificable sin API.
 
+**¿Cuál es la parte agéntica? (para la sustentación)**
+- **Núcleo agéntico — entregable S10:** los 5 agentes de `src/aadp/agents/`
+  (`simple_reflex.py`, `model_based.py`, `goal_based.py`, `utility_based.py`, `learning.py`)
+  construidos con `create_agent`: el LLM decide qué tool llamar, observa y responde (ReAct); desde
+  02 además hay estado (`AgentState`) y prompt dinámico. Se ejecutan con
+  `scripts/01_…` a `05_…` en modo LLM por defecto (`--offline`/`--simular` son solo pruebas).
+- **Extracción agéntica (1.7, recomendada si la consigna pide agente en todo el flujo):**
+  `agents/extractor.py` con `create_agent` + tools (`indice_documento`, `leer_paginas`,
+  `validar_candidato`): el LLM decide qué páginas mirar o re-leer.
+- **Colaboración (S11):** módulos mejoramiento ↔ pavimento con handoff explícito (archivos/A2A).
+- **Lo que NO es agente, a propósito:** reglas CBR/cemento, loader, detector de discrepancias,
+  sumas de EE, AASHTO 93 / lectura de WinDepav, diff contra el dorado → dominio/tools deterministas
+  que **los agentes llaman**. Los gates G1/G2 son humanos.
+- **Estado actual:** diseñado y prototipado en el bosquejo de `G:` (`codigo_s10/`, 01–02 con
+  `create_agent` + Gemini); en `D:` aún no hay `.py`: la primera pieza agéntica se escribe en la
+  Fase 2 (`simple_reflex.py`) y la segunda en la Fase 3 (`model_based.py`).
+
 ---
 
 ## Hito S9 + S10 (entrega declarada 12/12/2026): ruta mínima defendible
@@ -364,10 +381,14 @@ destilados y búsquedas dirigidas, en este orden:*
      del visor (`Ctrl+F`) en portada, índice y una página de tabla. Si no hay texto, eso prueba solo
      *“página-imagen”*, no el tipo de estudio: márcala `sin_capa_texto` y clasifica por la vía visual del punto 2.
   2) **Evidencia visual/OCR de muestra:** mira miniaturas y abre solo portada, índice y 1–2 páginas de tabla.
-     Clasifica por señales de contenido, no por el nombre del archivo:
-     suelos → títulos/tablas con `calicata`, `CBR`, ensayos, `Proctor`, `SUCS/AASHTO`, perfiles;
-     tráfico → `IMD`, `estación de conteo`, `ejes equivalentes/ESAL`, vehículos;
-     memoria → diseño, espesores, cemento, `WinDepav`; presupuesto → `partida`, `APU`, precios.
+     Clasifica por señales de contenido, no por el nombre del archivo. **Ojo con qué es entrada y
+     qué no:** el prospector sube **solo dos tipos** —`estudio_suelos` (títulos/tablas con `calicata`,
+     `CBR`, ensayos, `Proctor`, `SUCS/AASHTO`, perfiles) y `estudio_trafico` (`IMD`, `estación de
+     conteo`, `ejes equivalentes/ESAL`, vehículos)—, más proyecto y solución pedida. `memoria_calculo`
+     (diseño, espesores, cemento, `WinDepav`) y `presupuesto` (`partida`, `APU`, precios) **no los
+     sube el prospector: son salidas que produce el sistema** con sus tools (Fases 5–6) y que se
+     revisan en G2. Si aparecen en el expediente del caso (como en el Proyecto A) es porque son
+     **documentos de contraste/legado** para auditar o comparar, no insumos de entrada.
      En un escaneado, esta lectura visual (o el OCR de esas 2–3 páginas en 1.7) reemplaza al `Ctrl+F`.
   3) **Registra la detección, no una certeza:** `tipo_detectado` (suelos/trafico/memoria/presupuesto/desconocido),
      `confianza` (alta/media/baja), `evidencia` (páginas y señal concreta: título, encabezado de tabla, keywords),
@@ -394,8 +415,11 @@ destilados y búsquedas dirigidas, en este orden:*
       **y** es del Proyecto A — el nombre del archivo solo nunca habilita entrada; `POR_CLASIFICAR`
       (cuarentena, sin extractor) si hay conflicto o confianza baja; `CONTRASTE` si solo
       valida otro documento; `FUERA` si es de otro proyecto, es cantera, histórico o detalle de
-      presupuesto que el esquema no pide. Corte v1 resultante: suelos + tráfico del Proyecto A;
-      memoria como contraste; presupuesto solo metadatos de inconsistencia.
+      presupuesto que el esquema no pide. Corte v1 resultante: **suelos y tráfico son las dos únicas
+      entradas del prospector**; la memoria de cálculo y el presupuesto del caso son documentos de
+      contraste/legado (en producción, memoria y presupuesto los genera el sistema con las tools de
+      las Fases 5–6 y se aprueban en G2); del presupuesto del caso solo se usan metadatos para las
+      inconsistencias.
   *(Por qué: un extractor que abarca todo a la vez no se puede verificar; uno acotado sí —
   y coincide con los anexos A–C ya transcritos. Acotar es la primera decisión de contexto de S9:
   eliges qué entra a tu ventana de trabajo y qué queda fuera a propósito.)*
@@ -405,17 +429,21 @@ destilados y búsquedas dirigidas, en este orden:*
 La forma normal **no** es soltar PDFs sueltos y esperar que el agente adivine. Es un ingreso
 guiado con una intervención humana puntual al subir, más verificación automática del contenido:
 
-1. **Al subir, el humano clasifica en 20 segundos:** elige casilla/tipo (`estudio_suelos`,
-   `estudio_trafico`, `memoria_calculo`, `presupuesto`), proyecto y solución pedida. Eso queda
-   registrado como **tipo declarado** en un manifiesto (quién, cuándo, hash del archivo, nº de páginas).
-   En el sistema interno real, esa casilla debería ser un campo obligatorio del formulario de subida
-   (requisito de diseño a confirmar contra Kukla, no un hecho asumido); en el demo del curso, ese
-   manifiesto es un registro simple que tú llenas al inventariar (Paso D). El correo-aviso solo dispara el flujo.
+1. **Al subir, el humano clasifica en 20 segundos:** el prospector elige la casilla del documento
+   que envía —**solo dos tipos posibles: `estudio_suelos` o `estudio_trafico`**—, más proyecto y
+   solución pedida. Eso queda registrado como **tipo declarado** en un manifiesto (quién, cuándo,
+   hash del archivo, nº de páginas). (`memoria_calculo` y `presupuesto` **no** pasan por esa
+   casilla: son salidas del sistema —Fases 5–6—, no insumos de subida; si existe una memoria o un
+   presupuesto previo del caso, entra como documento de contraste/legado y se le aplica la misma
+   verificación.) En el sistema interno real, esa casilla debería ser un campo obligatorio del
+   formulario de subida (requisito de diseño a confirmar contra Kukla, no un hecho asumido); en el
+   demo del curso, ese manifiesto es un registro simple que tú llenas al inventariar (Paso D).
+   El correo-aviso solo dispara el flujo.
 2. **El sistema verifica, no cree ciegamente:** la detección del Paso C contrasta lo declarado
    contra el contenido (títulos, encabezados de tabla, keywords tras OCR/visual si es escaneado).
    Coincidencia → se enruta solo. Conflicto o confianza baja → cuarentena `por_clasificar` para G1.
-   *(El caso real lo prueba: hojas de presupuesto de otros proyectos entraron como si fueran de este —
-   un humano también se equivoca, por eso se verifica.)*
+   *(El caso real lo prueba: en el expediente aparecieron hojas de presupuesto de otros proyectos
+   mezcladas con las de este — un humano también se equivoca, por eso se verifica.)*
 3. **La intervención humana es puntual, en 3 momentos y ninguno es “leer todo”:**
    clasificar al subir (segundos), resolver la cuarentena/confianza baja (excepciones),
    y aprobar en los gates G1 (datos) y G2 (diseño). Todo lo demás lo hacen las capas de abajo.
@@ -546,11 +574,12 @@ el precio del token sino la confidencialidad del tier gratuito y el retrabajo po
    resolver una observación G1. Borrar el rastro destruiría la trazabilidad que pide el Profile Card.
 
 **Decisión de partida (a confirmar en tu ADR tras medir una muestra):** no construir un esquema
-OCR masivo a ciegas. La base es el JSON dorado + extracción local/manual donde haya texto;
-el OCR (local o visual del modelo) entra solo sobre páginas candidatas que el locator ya eligió,
-y se acepta solo si pasa loader + diff contra el dorado o va a G1 con confianza baja. Si una
-muestra real demuestra que las tablas-imagen no se dejan leer así, recién ahí se complica el
-esquema — con evidencia medida, no por anticipado.
+OCR masivo a ciegas. La base es el JSON dorado + extracción local donde haya texto y un extractor
+híbrido: tools deterministas para localizar/leer la capa de texto y una tool LLM/multimodal con
+esquema para interpretar las páginas candidatas (ver 1.7). El OCR (local o visual del modelo) entra
+solo sobre páginas candidatas que el locator ya eligió, y se acepta solo si pasa loader + diff
+contra el dorado o va a G1 con confianza baja. Si una muestra real demuestra que las tablas-imagen
+no se dejan leer así, recién ahí se complica el esquema — con evidencia medida, no por anticipado.
 
 **Qué hace el OCR — y qué no hace:** el OCR **no estructura el PDF**. Solo produce texto con
 cajas de palabras y confianza por palabra. Estructurar es la etapa siguiente: orden de lectura,
@@ -721,9 +750,110 @@ Repaso S7 (carpeta `S7 Modularización de prompts en agentes`): lo que es regla 
 
 *Concepto S5/S7: el extractor es un productor tras un contrato; el loader es su juez.*
 
-- [ ] Crea el extractor (módulo en `src/aadp/io/`, nombre a tu criterio) **después** de que 1.1–1.5
-      estén en verde. Entrada: las fuentes PDF/texto de 1.0.4. Salida: un JSON *candidato* en
-      `data/raw/proyecto_a_extraido.json` (ignorado por git), jamás sobre el dorado.
+**¿Cómo “subes” el PDF al extractor?** En el demo no hay formulario web: “subir” es dejar los
+archivos locales donde el extractor los lea y registrarlos en `docs/inventario_fuentes.md`
+(tipo declarado/detectado, hash, páginas). Hay dos opciones de entrada:
+(a) el extractor lee directo de `G:\...\caso_01\` (solo lectura; los originales no se tocan), o
+(b) copias los PDFs a `D:\utec_agentes_ia\aadp\data\raw\` (git los ignora, salvo `.gitkeep`) y el
+extractor lee de ahí. Para el test se recomienda (b): el experimento queda autocontenido en `D:`
+y el original en `G:` sigue siendo la fuente intacta:
+```powershell
+Copy-Item "G:\Unidades compartidas\data_proyectos\_proyectos_en_desarrollo\_agente_diseño_pavimentos\caso_01\*.pdf" "D:\utec_agentes_ia\aadp\data\raw\"
+```
+El extractor recibe la ruta del PDF por argumento (o desde el inventario), escribe el candidato en
+`data/raw/proyecto_a_extraido.json` y recién ahí lo comparas contra el dorado. En el producto real,
+“subir” será el formulario del sistema interno (Kukla); en el curso, copiar a `data/raw/` +
+registrar en el inventario es su equivalente.
+
+**¿Extractor determinista o agente? Híbrido — no un parser determinista puro.** Un `pypdf` + regex
+que “adivina” columnas sería un ETL frágil: cada consultora arma sus tablas distinto, y en este
+caso las tablas de calicatas vienen como imagen; mapear casuísticas a mano no escala ni demuestra
+uso de agentes. Para un curso de agentes IA lo recomendable es combinar capas:
+1. **Tools deterministas (locales, 0 tokens):** hash, nº de páginas, capa de texto por página
+   (`pypdf`), búsqueda de keywords/páginas candidatas, caché por hash. Localizan y preparan el
+   terreno; no “entienden” tablas.
+2. **Tool LLM/multimodal con salida estructurada (el extractor “inteligente”):** recibe solo las
+   páginas candidatas (texto y/o imagen) + el esquema del contrato y devuelve campos, procedencia y
+   confianza. Ahí aporta el LLM: interpreta tablas con layout raro, encabezados partidos, escaneos;
+   si no está seguro devuelve confianza baja en vez de inventar. Para el Proyecto A:
+   `gemini-3.5-flash-lite` para clasificar/enrutar páginas y `gemini-3.8-flash` (o Hydrogen) para
+   extraer las páginas válidas (costos en 1.0.4). Puedes hacerlo con `create_agent` + tools o con
+   una llamada de salida estructurada; la decisión va al ADR.
+3. **Validación determinista (tu dominio):** loader 1.2 + validadores (rangos, ΣEE, 17/17) +
+   diff contra el dorado 1.0.3. El LLM propone; el código y el humano disponen.
+**Baseline determinista opcional (útil para S4):** un extractor 100 % local sobre el texto
+seleccionable sirve para comparar contra el híbrido en el golden set (exactitud, recall); es una
+medición, no la arquitectura final. Regla práctica: determinista para lo mecánico y verificable;
+LLM/tool para lo ambiguo del lenguaje y el layout; humano en G1.
+
+**Flujo concreto de dos pasadas (locator barato → extractor fuerte):**
+1. **Índice con modelo barato (`gemini-3.5-flash-lite`):** le pasas el PDF (o, si es enorme,
+   primero un prefiltro local de metadatos/índice/búsqueda de keywords) y le pides un **índice
+   estructurado por página/segmento**, no el JSON final: por ejemplo
+   `[{pagina, tipo_documento, relevante (sí/no), bloque_contrato, evidencia (cita corta), confianza}]`.
+   Valida ese índice con código (esquema del índice, que las páginas citadas existan y que la
+   cita aparezca en esa página). A 50 proyectos/mes, mandar ~130 páginas a Flash-Lite cuesta
+   céntimos por proyecto (orden de ~130k tokens de entrada → ~$0.04; ver 1.0.4); el prefiltro
+   local es opcional para PDFs gigantes, no una obligación.
+2. **Extracción fuerte solo con lo seleccionado (`gemini-3.8-flash` o `gemini-4-hydrogen`):**
+   a esas páginas/segmentos les pasas el esquema del contrato (1.0.2) y, si la tabla es imagen,
+   la **imagen de la página** (no solo texto). Devuelve el JSON candidato con procedencia y
+   confianza por registro/campo; instrucción explícita de `null`/confianza baja si no está seguro.
+3. **Cierre determinista:** loader 1.2 + validadores + diff contra el dorado 1.0.3; lo dudoso a G1.
+
+El índice del modelo barato es una **hipótesis de dónde mirar**, no verdad: si omite una página
+relevante, el diff contra el dorado lo delata (17/17, ΣEE, campos nulos) y se corrige el locator o
+la muestra. Elige 3.8 Flash vs Hydrogen midiendo calidad/JSON válido/costo en el golden set, con
+thinking bajo; desde 2027 cuestan igual.
+
+**¿Cuánto código para mandar imagen/texto? Muy poco si Gemini lee el PDF nativo** (él pagina y ve
+texto + imágenes por su cuenta; no tienes que hacer OCR ni renderizar por tu cuenta):
+- **Locator:** pásale el PDF completo (o las primeras páginas si es enorme) y pide solo el índice
+  JSON de la pauta anterior.
+- **Extractor fuerte:** en vez de recortar imágenes a mano, recorta las páginas elegidas a un PDF
+  pequeño con `pypdf` (~6 líneas: `PdfReader`, `PdfWriter`, `add_page`, `write`) y mándale ese
+  subconjunto + el esquema del contrato. Conserva tanto el texto como las tablas-imagen de la página.
+  *Alternativa sin recortar:* mandar el mismo PDF indicando “extrae solo de las páginas X–Y” y luego
+  validar que toda `provenance.pagina` caiga en ese rango y que la cita exista ahí; a este volumen el
+  costo extra es despreciable, pero el subconjunto reduce distracción del modelo.
+- **Si lo haces como agente con tools (S6/S8):** una tool `leer_paginas(pdf, [7, 8])` hace ese
+  recorte y el LLM decide cuándo llamarla; para 1.7 basta el workflow fijo
+  locator → recorte → extractor → loader/diff → G1. Ojo: “que la IA decida” aplica a *qué páginas
+  mirar o cómo interpretarlas*, nunca a saltarse la validación determinista ni el gate G1.
+
+**¿Se parece más a un workflow que a un agente? Y eso, ¿es malo?** No. S7 (mira
+`S7 Modularización de prompts en agentes\ejercicios 4\ejercicios 4\e3-workflow-vs-agent\`) enseña
+que el workflow es lo correcto cuando los pasos son fijos, auditables y ya sabes cuáles son; el
+agente se reserva para cuando hay que decidir sobre la marcha. En AADP lo agentic está en los
+5 agentes reflexivos de S10 (`create_agent` + tools + estado), que consumen el JSON validado; la
+extracción es un subproceso con tools LLM dentro de ese sistema. En el Profile Card / arquitectura
+eso se defiende así: “pipeline de extracción = workflow con tools; agentes 01–05 = agentes”.
+
+**Ojo con qué pide la tarea S10:** la diapositiva de la tarea pide “implementación en Python
+conforme ejemplos” y el repo de clase (`alzamoralabs/agents26_m4s10`) tiene **un script por tipo de
+agente reflexivo con `create_agent`**. Eso lo cumplen los scripts **01–05** de las Fases 2–7
+(simple, model-based, goal-based, utility, learning), no el extractor. La extracción es el
+trabajo previo de S5–S9 (contrato + tools) y no es lo que se evalúa como “agente” en S10.
+
+Dicho eso, **si quieres que la extracción también sea un agente** (o si tu lectura de la consigna
+pide que no haya workflows en la parte que presentes como “el agente”), esta es la ruta a
+implementar y el cambio es pequeño: en vez de que tu código llame a las tools en orden, se las
+entregas a `create_agent` y el modelo decide cuál llamar:
+- `indice_documento(pdf)` → internamente usa 3.5 Flash-Lite y devuelve el índice validado;
+- `leer_paginas(pdf, [n])` → recorta y devuelve las páginas;
+- `extraer_con_esquema(paginas, esquema)` → extrae y devuelve el candidato parcial;
+- `validar_candidato(candidato)` → loader + conteos + diff (determinista).
+Con estado (`paginas_leidas`, `candidato`, `confianza`), condición de parada (todos los campos
+llenos o no quedan páginas por revisar → G1) y un tope de iteraciones. Guardrail: el agente no
+cierra hasta que `validar_candidato` pase; si no pasa, deriva a G1. Es más código y más llamadas,
+pero es un agente ReAct de verdad (S6: pensar → tool → observar). Elige una de las dos rutas y
+justifícala en el ADR: para el corte S9/S10 no bloquea; los scripts 01–02 usan el JSON dorado.
+
+- [ ] Crea el extractor **después** de que 1.1–1.5 estén en verde: tools de lectura en `src/aadp/io/`
+      y, si usas agente/LLM con tools, el agente en `src/aadp/agents/` (o un módulo
+      `io/extractor.py` que llame al modelo con salida estructurada). Entrada: las fuentes
+      PDF/texto de 1.0.4. Salida: un JSON *candidato* en `data/raw/proyecto_a_extraido.json`
+      (ignorado por git), jamás sobre el dorado.
 - [ ] El candidato debe pasar, en orden: 1) tu loader sin errores, 2) diff contra la salida dorada
       de 1.0.3 (campos iguales, `null` donde la fuente no trae el dato, procedencia completa),
       3) conteos: 17/17 calicatas y ΣEE = 373823. Toda diferencia se explica por escrito o es un defecto.

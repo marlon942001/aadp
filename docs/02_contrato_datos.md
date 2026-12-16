@@ -40,6 +40,6 @@ cumple esta forma para los campos disponibles en los anexos A–C.
 
 ## Otros bloques del JSON del Proyecto A
 
-- `documentos`: metadatos de estudio de suelos, estudio de tráfico, memoria de cálculo y presupuesto (incluidas sus inconsistencias conocidas).
+- `documentos`: metadatos de estudio de suelos y estudio de tráfico (**entradas del prospector**) y de memoria de cálculo y presupuesto (**documentos de contraste/legado en el Proyecto A; en producción son salidas del sistema**), incluidas sus inconsistencias conocidas.
 - `trafico`: ejes equivalentes por tipo de vehículo y total (ESAL 373,823; calculado para flexible/semirrígido).
 - `windepav`: entrada y resultados de la corrida de referencia (20 cm, daños 0.092 y 0.060) y su discrepancia entrada/resultados.
