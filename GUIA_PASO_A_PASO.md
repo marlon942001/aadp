@@ -20,6 +20,16 @@ núcleo determinista en verde: el LLM orquesta, el dominio calcula.
 >   escrito antes de marcar el checkbox: si no la sabes responder, el paso no está cerrado.
 > Si un paso no trae su “Por qué así”, trátalo como incompleto y vuelve a esta convención.
 
+> **Modo de trabajo vigente (16/12/2026):** Marlon marca la ruta paso a paso; el
+> asistente garantiza que cada paso use como referencia la sesión/clase que corresponde
+> (carpeta y material de la tabla “Rutas de las clases”), recomienda según lo visto en
+> clase y mantiene guía, docs y contrato. No adelanta fases ni escribe `.py`.
+>
+> **Estado y alcance:** Fase 0 completada (`277ebaa` + `0743f15`). La **v1 se enfoca en
+> estabilización / mejoramiento de suelos** (reúso del suelo propio vs. cantera y las
+> tres situaciones); los demás pavimentos quedan para una fase posterior. El JSON
+> dorado ya incluye `canteras[]` (cantera Sinchao, Tabla 03 de la memoria pág. 8).
+
 ### Antes de empezar: cómo se trabaja aquí si nunca lo hiciste con estructura
 
 No necesitas abrir todas las carpetas. Trabaja siempre con este ciclo, paso por paso:
@@ -45,10 +55,15 @@ No necesitas abrir todas las carpetas. Trabaja siempre con este ciclo, paso por 
    contener en orden (firmas y lógica en palabras), cómo verificarlo y qué error
    es típico. Si un día quieres que solo revise, me pegas tu archivo o el error.
 
-> **Tu primera sesión (90 min, sin código de agente todavía):** Fase 0 completa +
-> diseño de la Fase 1.0 (esquema JSON, salida dorada y método por documento, sin extractor aún) +
-> Fase 1 pasos 1.1 y 1.2 (crear `models.py` y `loader.py` y ver que el JSON carga).
-> Solo eso. El resto de fases se lee cuando llegues a ellas, no antes.
+> **Ruta actual (16/12/2026, marcada por Marlon):** ejecutar primero el **Paso 1.7.A —
+> índice de páginas con el modelo barato** (ver Fase 1.7.A) sobre `estudio_suelos` y
+> `estudio_trafico` (y `estudio_canteras` si existe): el locator genera
+> `data/raw/indice_proyecto_a.json`, `scripts/00b_validar_indice.py` hace el chequeo
+> estructural mínimo y Marlon valida en G1; si dice “sí”, se promueve a
+> `data/processed/indice_proyecto_a.json` (golden del índice). El siguiente tramo es
+> **1.7.B — extracción de los rangos seleccionados**. El núcleo 1.1–1.6 y la Fase 1.0
+> (inventario/ADR) se retoman cuando Marlon marque la ruta; no se adelantan fases por
+> cuenta propia.
 
 **Contexto previo obligatorio:** `CONTEXTO_GENERAL.md` (reglas D:/G:, datos del Proyecto A,
 acuerdo de trabajo, rutas de las clases en §6). Este proyecto vive en `D:\utec_agentes_ia\aadp`;
@@ -104,35 +119,43 @@ No las copies al repo ni a `G:`: son material de consulta. El detalle por sesió
 antes de cada fase) está en `CONTEXTO_GENERAL.md` §6. Cada fase de esta guía repite la
 carpeta que le corresponde en su línea de `Repaso`.
 
-**Esquema del sistema (flujo):**
+**Esquema del sistema (flujo v1 — estabilización de suelos):**
 
 ```text
-Prospector sube pedido + estudios (sistema interno, correo-aviso)
+Prospector sube pedido + estudio_suelos + estudio_trafico
+        (+ estudio_canteras condicional, o segmento de canteras en suelos)
         │
         ▼
 Clasificación de documentos (tipo detectado + confianza; escaneado ⇒ OCR/visual; sin confirmar ⇒ G1)
         │
         ▼
-Extracción por tipo (calicatas y tráfico, con procedencia)
+Extracción en dos pasadas: locator barato → índice validado → recorte (pypdf)
+        → extractor fuerte sobre páginas elegidas → JSON candidato con procedencia
         │
         ▼
-Validación ──► [G1 · Analista]  faltantes / discrepancias se observan, no se asumen
+Validación de contenido (parte de la extracción: esquema, evidencia, conteos, ΣEE)
+        ──► [G1 · Analista]  faltantes / discrepancias se observan, no se asumen
         │
         ▼
-¿Algún CBR95 < 6? ──Sí──► SOLUCIÓN MIXTA (mejorar suelo + pavimento pedido encima)
-        │ No
+¿Algún CBR95 < 6? ──No──► aptas (suelo propio sirve) ──► diseño de estabilización / paso a diseño
+        │ Sí
         ▼
-Router por tipo ──► cálculo con la herramienta del tipo
-        │            (WinDepav manual · AASHTO 93 en Python · OptiPave manual)
-        ▼
-Comparativa de alternativas (incluido asfalto; manda precio/m² y vida útil)
+¿El suelo cumple reúso? (IP < 20, pasa 200 < 35, AASHTO)
+        ├─ sí ──► mejorable con su propio suelo (situación 1)
+        └─ no ──► requiere cantera
+                    ├─ hay datos de cantera y cumple ──► situación 2 (con aprobación del especialista)
+                    └─ no hay datos de cantera ──► situación 3: alerta + solicitar
+                                                    estudio_canteras al prospector
         │
         ▼
-Memoria de cálculo + presupuesto ──► [G2 · Jefe de ingeniería] aprueba o corrige
+Diseño de estabilización (WinDepav manual; el dominio valida) ──► [G2 · Jefe] aprueba o corrige
         │
         ▼
-Entrega + registro de lecciones (memory / dreaming) ──► siguiente proyecto
+Memoria de cálculo + presupuesto → entrega → registro de lecciones (memory / dreaming)
 ```
+
+*(Los otros tipos de pavimento —rígido AASHTO 93, flexible, adoquinado y la comparativa—
+quedan en la fase posterior; ver `docs/03_roadmap_curso.md`.)*
 
 **Capas del repo (recordatorio de `docs/01_arquitectura.md`):**
 `domain/` (reglas puras, sin LangChain) · `io/` (carga/persistencia) ·
@@ -149,9 +172,10 @@ Entrega + registro de lecciones (memory / dreaming) ──► siguiente proyecto
   `agents/extractor.py` con `create_agent` + tools (`indice_documento`, `leer_paginas`,
   `validar_candidato`): el LLM decide qué páginas mirar o re-leer.
 - **Colaboración (S11):** módulos mejoramiento ↔ pavimento con handoff explícito (archivos/A2A).
-- **Lo que NO es agente, a propósito:** reglas CBR/cemento, loader, detector de discrepancias,
-  sumas de EE, AASHTO 93 / lectura de WinDepav, diff contra el dorado → dominio/tools deterministas
-  que **los agentes llaman**. Los gates G1/G2 son humanos.
+- **Lo que NO es agente, a propósito:** reglas CBR, reúso con suelo propio (IP/pasa 200/AASHTO),
+  evaluación de cantera, escenario, loader, detector de discrepancias, sumas de EE, lectura de
+  WinDepav y diff contra el dorado → dominio/tools deterministas que **los agentes llaman**.
+  Los gates G1/G2 son humanos. (Los otros pavimentos, AASHTO 93 incluido, son fase posterior.)
 - **Estado actual:** diseñado y prototipado en el bosquejo de `G:` (`codigo_s10/`, 01–02 con
   `create_agent` + Gemini); en `D:` aún no hay `.py`: la primera pieza agéntica se escribe en la
   Fase 2 (`simple_reflex.py`) y la segunda en la Fase 3 (`model_based.py`).
@@ -319,6 +343,16 @@ pero `git check-ignore` confirma que están ignorados. Recién aquí sigues a la
 
 *Repaso (carpetas `S4 Evaluación de modelos LLM` → `S5 Ingeniería de prompts funcionales` → `S6 Razonamiento mediante prompts` → `S7 Modularización de prompts en agentes` → `S8 Arquitectura de un agente` → `S9 Agentes con memoria contextual`): hilo S4 → S5 → S6 → S7 → S8 → S9, preparando S10/S11 (detalle en la tabla puente, más abajo).*
 
+> **Alcance v1 (decidido el 16/12/2026): foco estabilización de suelos.** Primero se
+> resuelven todas las casuísticas de mejoramiento/estabilización de suelos; los otros
+> tipos de pavimento se agregan después. Entradas: `estudio_suelos` y `estudio_trafico`
+> (base) + `estudio_canteras` (3er documento condicional; también puede venir como
+> segmento del estudio de suelos o como resumen en la memoria, con procedencia).
+> `memoria_calculo` y `presupuesto` siguen siendo **contraste/legado** (en producción
+> son salidas del sistema). La extracción se hace en **dos pasadas** (locator barato →
+> índice validado → recorte → extractor fuerte) y la **validación de contenido es parte
+> de su cierre**.
+
 **Por qué así:** todo lo demás (reglas, agentes, memoria) se alimenta de esta salida. Si el
 JSON nace sin esquema, cada fase posterior inventa su propio formato y hay que rehacer todo.
 Por eso el orden correcto es: **primero diseñas el contrato y tu salida dorada, después
@@ -382,15 +416,22 @@ destilados y búsquedas dirigidas, en este orden:*
      *“página-imagen”*, no el tipo de estudio: márcala `sin_capa_texto` y clasifica por la vía visual del punto 2.
   2) **Evidencia visual/OCR de muestra:** mira miniaturas y abre solo portada, índice y 1–2 páginas de tabla.
      Clasifica por señales de contenido, no por el nombre del archivo. **Ojo con qué es entrada y
-     qué no:** el prospector sube **solo dos tipos** —`estudio_suelos` (títulos/tablas con `calicata`,
-     `CBR`, ensayos, `Proctor`, `SUCS/AASHTO`, perfiles) y `estudio_trafico` (`IMD`, `estación de
-     conteo`, `ejes equivalentes/ESAL`, vehículos)—, más proyecto y solución pedida. `memoria_calculo`
-     (diseño, espesores, cemento, `WinDepav`) y `presupuesto` (`partida`, `APU`, precios) **no los
-     sube el prospector: son salidas que produce el sistema** con sus tools (Fases 5–6) y que se
-     revisan en G2. Si aparecen en el expediente del caso (como en el Proyecto A) es porque son
-     **documentos de contraste/legado** para auditar o comparar, no insumos de entrada.
+     qué no:** el prospector sube **dos tipos base** —`estudio_suelos` (títulos/tablas con
+     `calicata`, `CBR`, ensayos, `Proctor`, `SUCS/AASHTO`, perfiles) y `estudio_trafico` (`IMD`,
+     `estación de conteo`, `ejes equivalentes/ESAL`, vehículos)— más proyecto y solución pedida.
+     Existe un **tercer tipo condicional: `estudio_canteras`** (tabla de calicatas de cantera:
+     `cantera`, `muestra`, `LL/IP`, `pasa 200`, `AASHTO`, `Proctor`, `CBR`), que entra cuando hay
+     que reemplazar suelo que no cumple reúso o cuando el estudio de suelos trae un anexo/segmento
+     de canteras; puede venir como documento aparte o como sección dentro del estudio de suelos.
+     `memoria_calculo` (diseño, espesores, cemento, `WinDepav`) y `presupuesto` (`partida`, `APU`,
+     precios) **no los sube el prospector: son salidas que produce el sistema** con sus tools
+     (Fases 5–6) y que se revisan en G2. Si aparecen en el expediente del caso (como en el Proyecto
+     A) son **documentos de contraste/legado** para auditar o comparar, no insumos de entrada; en
+     el Proyecto A la memoria (pág. 8, Tabla 03) trae además el **resumen de la cantera Sinchao**,
+     que se usa como dato de cantera con procedencia `memoria_calculo` y la salvedad de que el
+     informe formal de cantera no está en `caso_01` (el prospector lo pasó por otro medio).
      En un escaneado, esta lectura visual (o el OCR de esas 2–3 páginas en 1.7) reemplaza al `Ctrl+F`.
-  3) **Registra la detección, no una certeza:** `tipo_detectado` (suelos/trafico/memoria/presupuesto/desconocido),
+  3) **Registra la detección, no una certeza:** `tipo_detectado` (suelos/trafico/canteras/memoria/presupuesto/desconocido),
      `confianza` (alta/media/baja), `evidencia` (páginas y señal concreta: título, encabezado de tabla, keywords),
      y si el archivo parece un **compuesto** (varias cosas cosidas), anota los rangos de páginas por segmento
      en vez de forzarlo a un solo tipo.
@@ -406,19 +447,26 @@ destilados y búsquedas dirigidas, en este orden:*
       | Tipo detectado + confianza + evidencia | Bloque JSON que alimenta | Páginas/segmentos candidatos
       | Rol en el corte | Método probable (texto/OCR/visual) | Confirmado por G1 (sí/no)`.
       Ejemplo de cómo se llena (tú verificas páginas con tu búsqueda, no copies estas de memoria):
-  `INFORME DE SUELOS…pdf | 47 | calicatas[] + documents.metadata | las que devuelva "CBR/calicata" | ENTRA (fuente) | mixto: texto + tabla-imagen`
-  `2. ESTUDIO DE TRAFICO.pdf | 83 | trafico[] | las que devuelva "ejes equivalentes" | ENTRA (fuente) | texto/tabla`
-  `MC Estabilización…pdf | 10 | windepav + contraste de calicatas | tabla de calicatas / EE | CONTRASTE | imagen (tabla)`
+  `INFORME DE SUELOS…pdf | 47 | calicatas[] + documents.estudio_suelos | las que devuelva "CBR/calicata" | ENTRA (fuente) | mixto: texto + tabla-imagen`
+  `2. ESTUDIO DE TRAFICO.pdf | 83 | trafico[] + documents.estudio_trafico | las que devuelva "ejes equivalentes" | ENTRA (fuente) | texto/tabla`
+  `(si existe) ESTUDIO DE CANTERAS…pdf | N | canteras[] + documents.estudio_canteras | tabla de calicatas de cantera | ENTRA condicional (3er documento) | texto/OCR/visual según página`
+  `MC Estabilización…pdf | 10 | windepav + contraste de calicatas; pág. 8 Tabla 03 = resumen de cantera Sinchao | tabla de calicatas / EE / canteras | CONTRASTE (y resumen de canteras del Proyecto A) | imagen (tabla)`
   `Presupuesto…xlsx | hojas | documentos (solo inconsistencias) | hoja resumen | CONTRASTE mínimo | no aplica`
 - [ ] **Paso E — Acota con una regla, no con criterio suelto.**
       `ENTRA` si su tipo fue **detectado y confirmado** (Paso C), alimenta un campo del esquema 1.0.2
       **y** es del Proyecto A — el nombre del archivo solo nunca habilita entrada; `POR_CLASIFICAR`
       (cuarentena, sin extractor) si hay conflicto o confianza baja; `CONTRASTE` si solo
-      valida otro documento; `FUERA` si es de otro proyecto, es cantera, histórico o detalle de
-      presupuesto que el esquema no pide. Corte v1 resultante: **suelos y tráfico son las dos únicas
-      entradas del prospector**; la memoria de cálculo y el presupuesto del caso son documentos de
+      valida otro documento; `FUERA` si es de otro proyecto, histórico o detalle de presupuesto que
+      el esquema no pide. `estudio_canteras` es **ENTRA condicional**: entra cuando se requiere
+      cantera o cuando el estudio de suelos trae un anexo/segmento de canteras (mismo criterio de
+      confirmación). Corte v1 resultante: **suelos y tráfico son las entradas base**;
+      **`estudio_canteras` es el 3er documento condicional** (también puede ser segmento del estudio
+      de suelos); la memoria de cálculo y el presupuesto del caso son documentos de
       contraste/legado (en producción, memoria y presupuesto los genera el sistema con las tools de
-      las Fases 5–6 y se aprueban en G2); del presupuesto del caso solo se usan metadatos para las
+      las Fases 5–6 y se aprueban en G2). En el Proyecto A la cantera **Sinchao** solo existe como
+      resumen en la **Tabla 03 de la memoria (pág. 8, imagen)**: se usa como dato de cantera con
+      procedencia `memoria_calculo` pág. 8 y queda la observación de solicitar el informe formal al
+      prospector (no está en `caso_01`). Del presupuesto del caso solo se usan metadatos para las
       inconsistencias.
   *(Por qué: un extractor que abarca todo a la vez no se puede verificar; uno acotado sí —
   y coincide con los anexos A–C ya transcritos. Acotar es la primera decisión de contexto de S9:
@@ -430,15 +478,16 @@ La forma normal **no** es soltar PDFs sueltos y esperar que el agente adivine. E
 guiado con una intervención humana puntual al subir, más verificación automática del contenido:
 
 1. **Al subir, el humano clasifica en 20 segundos:** el prospector elige la casilla del documento
-   que envía —**solo dos tipos posibles: `estudio_suelos` o `estudio_trafico`**—, más proyecto y
-   solución pedida. Eso queda registrado como **tipo declarado** en un manifiesto (quién, cuándo,
-   hash del archivo, nº de páginas). (`memoria_calculo` y `presupuesto` **no** pasan por esa
-   casilla: son salidas del sistema —Fases 5–6—, no insumos de subida; si existe una memoria o un
-   presupuesto previo del caso, entra como documento de contraste/legado y se le aplica la misma
-   verificación.) En el sistema interno real, esa casilla debería ser un campo obligatorio del
-   formulario de subida (requisito de diseño a confirmar contra Kukla, no un hecho asumido); en el
-   demo del curso, ese manifiesto es un registro simple que tú llenas al inventariar (Paso D).
-   El correo-aviso solo dispara el flujo.
+   que envía —**dos tipos base: `estudio_suelos` o `estudio_trafico`**, y **`estudio_canteras`
+   como tercer tipo condicional** cuando se requiere reemplazar suelo o cuando el estudio de suelos
+   trae un anexo/segmento de canteras—, más proyecto y solución pedida. Eso queda registrado como
+   **tipo declarado** en un manifiesto (quién, cuándo, hash del archivo, nº de páginas).
+   (`memoria_calculo` y `presupuesto` **no** pasan por esa casilla: son salidas del sistema
+   —Fases 5–6—, no insumos de subida; si existe una memoria o un presupuesto previo del caso, entra
+   como documento de contraste/legado y se le aplica la misma verificación.) En el sistema interno
+   real, esa casilla debería ser un campo obligatorio del formulario de subida (requisito de diseño
+   a confirmar contra Kukla, no un hecho asumido); en el demo del curso, ese manifiesto es un
+   registro simple que tú llenas al inventariar (Paso D). El correo-aviso solo dispara el flujo.
 2. **El sistema verifica, no cree ciegamente:** la detección del Paso C contrasta lo declarado
    contra el contenido (títulos, encabezados de tabla, keywords tras OCR/visual si es escaneado).
    Coincidencia → se enruta solo. Conflicto o confianza baja → cuarentena `por_clasificar` para G1.
@@ -471,27 +520,38 @@ al subir elimina la mayor fuente de error aguas abajo a costo casi cero.
 
 - [ ] Lee `docs/02_contrato_datos.md` y escribe en `docs/02_contrato_datos.md` (o su ADR si prefieres)
       la forma exacta de salida, bloque por bloque:
-      - cabecera: proyecto, documentos fuente (nombre + páginas), fecha/método de extracción, versión del esquema;
+      - cabecera: proyecto, solución pedida, documentos fuente (nombre + páginas), fecha/método de extracción, versión del esquema;
       - `calicatas[]`: identificación, clasificación (SUCS/AASHTO), LL/IP/pasa #200, MDS/OCH, CBR95 — y `null`
         explícito en progresiva/coordenadas/profundidad/estrato mientras la fuente no los traiga (**nunca inventar**);
+        debe permitir armar la **Tabla 01** de la imagen (Muestra, LL, IP, Malla 200, SUCS, AASHTO, MDS, OCH, CBR 95);
+      - `canteras[]` (3er documento condicional): `cantera`, `muestra`, LL, IP, pasa 200, SUCS (puede ser `null`),
+        AASHTO, MDS, OCH, CBR95 + `provenance`; en el Proyecto A son 3 muestras de Sinchao desde la Tabla 03
+        de la memoria (pág. 8, imagen) con `provenance.documento = "memoria_calculo"`;
+        `documentos.estudio_canteras` registra si el informe formal está adjunto o solo hay resumen;
       - `provenance` por registro (y por campo si la fuente lo permite): documento, página, método (`texto`/`ocr`/`manual`),
         confianza 0–1, `coincide_certificado` (true/false/null);
       - `trafico`: detalle por vehículo (factor, FC/FD/FP, EE) + total; `documentos`: metadatos y las inconsistencias
         conocidas tal cual vienen (ej. “treinta y dos (51)” se registra, no se corrige en silencio);
-      - `windepav`: entrada y resultados de la corrida de referencia.
+      - `windepav`: entrada y resultados de la corrida de referencia (contraste/legado en v1);
+      - la **validación de contenido** es parte del contrato de extracción: esquema, procedencia/evidencia,
+        conteos (17/17 calicatas, 3/3 canteras cuando aplica), rangos y ΣEE = `trafico.esal`.
 - [ ] Toma **un registro de ejemplo** del anexo D (C-03) y verifica a mano que tu esquema lo puede representar
-      sin agregar campos raros ni perder la procedencia.
+      sin agregar campos raros ni perder la procedencia. Repite con una muestra de cantera (`C-01` Sinchao).
   **Por qué así (S7 contratos):** este JSON es el contrato entre la extracción y todo lo demás.
   Si mañana cambias el extractor (de texto a OCR o a un modelo multimodal), el resto del sistema
   no se entera, porque el contrato no cambió.
 
 ### 1.0.3 Declarar tu salida dorada (golden) antes de extraer nada
 
-- [ ] Declara que `data/processed/proyecto_a.json` (17 calicatas, ESAL 373823, corrida 20 cm) es tu
+- [ ] Declara que `data/processed/proyecto_a.json` (**17 calicatas**, ESAL **373823**, **3 muestras de cantera Sinchao**, corrida 20 cm) es tu
       **salida dorada esperada** para el Proyecto A: el extractor estará bien si produce *eso* (salvo
       diferencias justificadas y registradas), no si “produce algo parecido”.
 - [ ] Define la comparación: igualdad campo a campo en numéricos (con tolerancia solo si el OCR lo exige,
-      y anótala), mismos conteos (17/17, ΣEE = total), campos ausentes = `null` + observación, nunca relleno.
+      y anótala), mismos conteos (17/17 calicatas, ΣEE = total, 3/3 canteras cuando se pide), campos
+      ausentes = `null` + observación, nunca relleno. En el Proyecto A la cantera tiene **salvedad
+      documental**: los datos vienen del resumen OCR de la memoria pág. 8 (`confianza` 0.85, `sucs: null`),
+      no de un informe formal adjunto; se compara como dato de cantera y se registra que el informe
+      formal debe solicitarse al prospector.
   **Por qué así (S4 en miniatura):** sin una salida dorada declarada antes, cualquier salida del
   extractor “parecerá correcta”. Con dorado, extraer se vuelve medible: exactitud por campo y recall de faltantes.
 
@@ -504,8 +564,14 @@ al subir elimina la mayor fuente de error aguas abajo a costo casi cero.
     un documento `por_clasificar` no recibe extractor: primero se resuelve su tipo (muestra OCR/visual + G1).
   - tabla como imagen / escaneada (caso real de las tablas del Proyecto A) → OCR o modelo multimodal
     con nivel de confianza por registro; transcripción manual solo como *baseline* de comparación;
-  - memoria de cálculo → úsala como fuente de contraste (resumen), nunca como verdad sobre los certificados.
-- [ ] Registra la decisión en `docs/adr/` (método por documento, qué se descarta y por qué).
+  - `estudio_canteras` (3er documento condicional) → mismo método por página: locator sobre el PDF de
+    canteras, recorte y extractor fuerte → `canteras[]`; si la tabla de canteras está dentro del
+    estudio de suelos, se trata como segmento `canteras` de ese PDF;
+  - memoria de cálculo → úsala como fuente de contraste (resumen), nunca como verdad sobre los certificados;
+    en el Proyecto A su **pág. 8, Tabla 03** es una imagen con el resumen de la cantera Sinchao
+    (`canteras[]`, 3 muestras) → se lee con OCR/visual y se registra procedencia `memoria_calculo` pág. 8,
+    con la observación de que el informe formal de cantera no está en `caso_01`.
+- [ ] Registra la decisión en `docs/adr/` (método por documento, qué se descarta y por qué; extracción en dos pasadas locator barato → extractor fuerte, y rol del extractor).
   **Por qué así:** el método cambia por tipo detectado y por página, no por proyecto ni por nombre
   de archivo. Decidirlo antes evita el error típico de aplicar OCR a todo (lento y ruidoso), de
   asumir que todo el PDF es texto copiable, y el peor: enrutar un estudio de suelos al extractor
@@ -626,17 +692,21 @@ Repaso S7 (carpeta `S7 Modularización de prompts en agentes`): lo que es regla 
   antes de decidir qué hacer con él. Si inviertes el orden, las reglas terminan asumiendo
   campos que el estudio no trae (ej. progresivas inventadas).
 - **1.2 loader que valida y falla claro:** es la frontera entre “el dato crudo” y “tu código”.
-  Validar en la entrada (campos críticos, suma de EE) significa que un error del estudio se
-  detecta aquí con nombre y calicata, no diez funciones después como un resultado raro.
+  Validar en la entrada (campos críticos de calicatas y canteras, suma de EE) significa que un
+  error del estudio se detecta aquí con nombre y calicata/muestra, no diez funciones después
+  como un resultado raro.
 - **1.3 reglas puras y constantes con nombre (S7: lo determinista va en código):** CBR < 6 →
-  mixta es una norma, no una opinión del LLM. Como función pura se puede probar con C-03
-  y C-07 en milisegundos, sin API. Las constantes (`UMBRAL_CBR`) hacen visible la norma.
+  requiere mejoramiento; reúso con suelo propio (IP < 20, pasa 200 < 35, AASHTO) → suelo propio
+  o cantera; escenario del proyecto → es una norma, no una opinión del LLM. Como funciones puras
+  se prueban con C-03, C-07 y las muestras Sinchao en milisegundos, sin API. Las constantes
+  (`UMBRAL_CBR`, `UMBRAL_IP`, `UMBRAL_PASA_200`, grupos AASHTO) hacen visible la norma.
 - **1.4 discrepancias comparando documentos entre sí:** ninguna discrepancia vive dentro de
   un solo archivo (“32 vs 51”, APU 15 cm vs resumen 20 cm, E 633 vs 857.6). Detectarlas exige
   comparar fuentes: por eso es una función aparte y no un `print` suelto en el loader.
 - **1.5 tests antes que agentes (S4 en miniatura):** los tests son tu golden set mínimo del
-  Proyecto A. Fijan los números esperados (15 aptas, 6 discrepancias) para que la Fase 2
-  (donde entra un LLM impredecible) se mida contra algo estable, no contra tu impresión.
+  Proyecto A. Fijan los números esperados (15 aptas, C-03/C-05 requieren cantera, Sinchao apta,
+  6 discrepancias, escenario y decisión) para que la Fase 2 (donde entra un LLM impredecible)
+  se mida contra algo estable, no contra tu impresión.
 - **1.6 ADR + commit:** el ADR deja el *por qué* de Pydantic/dataclasses para la sustentación;
   el commit deja la última foto verde antes de que el LLM entre en escena y todo se vuelva menos determinista.
 
@@ -651,14 +721,17 @@ Repaso S7 (carpeta `S7 Modularización de prompts en agentes`): lo que es regla 
 - [ ] Escribe **solo estos tipos**, en este orden, con los campos de `docs/02_contrato_datos.md`:
       `Provenance` (documento, pagina, metodo, confianza, coincide_certificado) →
       `Calicata` (calicata, ll, ip, pasa_200, sucs, aashto, mds, och, cbr_95, provenance) →
-      `Observacion` (calicata, tipo, detalle) →
+      `Cantera` (registro de muestra de cantera: cantera, muestra, ll, ip, pasa_200, sucs, aashto, mds, och, cbr_95, provenance; `sucs` puede ser `None`) →
+      `Observacion` (calicata/muestra o tipo, detalle) →
       `Discrepancia` (tipo, severidad, detalle) →
-      `Documento` y `Proyecto` (bloques del JSON: documentos, calicatas, trafico, windepav) →
-      `Decision` (decision, motivo).
+      `Documento` y `Proyecto` (bloques del JSON: documentos, calicatas, canteras [opcional, default lista vacía], trafico, windepav) →
+      `Decision` (decision, motivo) y, si quieres tiparlo, `Escenario` (los 3 valores de la regla).
       *Decisión tuya (regístrala en 1.6):* Pydantic (`BaseModel`) o `@dataclass`. Lo importante:
       un campo clave ausente debe notarse (None o error al validar), nunca inventarse solo.
       Nota: `progresiva`, coordenadas o profundidad **no** vienen en `proyecto_a.json` (mira las
       claves reales en 1.2); si las agregas al modelo, decláralas opcionales con `None` por defecto.
+      `canteras[]` puede faltar en proyectos sin cantera: el modelo debe aceptar el bloque ausente
+      como lista vacía o `None`.
 - [ ] **Qué NO poner aquí:** nada de `import langchain`, nada de Gemini, nada de rutas de archivos.
       Si al revisar tus imports ves algo de eso, bórralo: los modelos solo describen datos.
 - [ ] Guarda (`Ctrl+G`). Todavía no hay nada que ejecutar en este paso: solo tipos.
@@ -666,35 +739,57 @@ Repaso S7 (carpeta `S7 Modularización de prompts en agentes`): lo que es regla 
 ### 1.2 Crear `src/aadp/io/loader.py` (leer el JSON y validar que cuadra)
 
 - [ ] New File `loader.py` dentro de `src/aadp/io/`. Abre al lado `data/processed/proyecto_a.json`
-      (solo para mirar las claves reales: `calicatas`, `trafico.detalle[].ee`, `windepav.entrada.E_subrasante`, etc.).
+      (solo para mirar las claves reales: `calicatas`, `canteras`, `trafico.detalle[].ee`, `windepav.entrada.E_subrasante`, etc.).
 - [ ] Escribe UNA función con este contrato: `load_proyecto(path) -> Proyecto` que:
       1) abre el JSON con UTF-8, 2) lo convierte a tus modelos de 1.1,
       3) valida lo mínimo que promete el contrato — cada calicata tiene los campos críticos de
-      `docs/02_contrato_datos.md`; la suma de `trafico.detalle[].ee` coincide con el total `trafico.esal` (373823) —
-      y 4) si algo no cuadra, lanza un error con mensaje claro (qué campo, qué calicata), nunca un `None` silencioso.
+      `docs/02_contrato_datos.md`; cada cantera (si existe el bloque) tiene sus campos críticos
+      (en canteras `sucs` puede ser `None`); la suma de `trafico.detalle[].ee` coincide con el total
+      `trafico.esal` (373823) — y 4) si algo no cuadra, lanza un error con mensaje claro (qué campo,
+      qué calicata/muestra), nunca un `None` silencioso.
 - [ ] **Verificación parcial (sin test todavía):** crea una comprobación rápida en terminal:
   ```powershell
-  python -c "from aadp.io.loader import load_proyecto; p=load_proyecto('data/processed/proyecto_a.json'); print(len(p.calicatas), p.calicatas[0].calicata, p.calicatas[0].cbr_95)"
+  python -c "from aadp.io.loader import load_proyecto; p=load_proyecto('data/processed/proyecto_a.json'); print(len(p.calicatas), p.calicatas[0].calicata, p.calicatas[0].cbr_95, len(p.canteras), p.canteras[0].muestra)"
   ```
-  **Qué debes ver:** `17 C-03 5.73`. Errores típicos aquí: `ModuleNotFoundError: aadp` →
+  **Qué debes ver:** `17 C-03 5.73 3 C-01`. Errores típicos aquí: `ModuleNotFoundError: aadp` →
   olvidaste `pip install -e .` (Fase 0.2) o no tienes `(.venv)` activo en esta terminal.
 - [ ] Commit de hito intermedio (opcional pero recomendado): `git add src/aadp/domain/models.py src/aadp/io/loader.py`
       + commit `"F1.1-2: modelos y loader del Proyecto A"`.
 
-### 1.3 Crear `src/aadp/domain/rules.py` (las reglas CBR y de cemento, en palabras)
+### 1.3 Crear `src/aadp/domain/rules.py` (CBR, reúso, cantera y escenario)
 
-- [ ] New File `rules.py` en `domain/`. Dos funciones, en este orden. Lógica que debes implementar tú:
+- [ ] New File `rules.py` en `domain/`. Funciones deterministas, en este orden. Lógica que debes implementar tú:
   - `clasificar_calicata(calicata)`: revisa campos críticos; si falta alguno → clase `observacion`
-    + acción `pedir_dato_al_prospector` (no asumas el dato). Si `cbr_95 < 6.0` → clase `mixta`
-    + acción de mejorar suelo (2 % cemento, CBR asumido 10 % *a confirmar con laboratorio*).
-    En cualquier otro caso → clase `apta`. Devuelve también el `motivo` con el número real (ej. `CBR95=5.73 < 6.0`).
-  - `evaluar_aptitud_cemento(calicata)`: solo tiene sentido si la anterior dijo `mixta`.
-    Si `5 <= ip <= 20` **y** `pasa_200 <= 35` → sin alerta. Si no → alerta de cemento para laboratorio
-    citando los valores reales de IP y pasa #200 de esa calicata.
-- [ ] Umbrales como constantes con nombre al inicio del archivo (`UMBRAL_CBR = 6.0`, etc.):
+    + acción `pedir_dato_al_prospector` (no asumas el dato). Si `cbr_95 >= 6.0` → clase `apta`
+    (suelo propio sirve, no requiere mejoramiento). Si `cbr_95 < 6.0` → clase
+    `requiere_mejoramiento` (motivo con el número real, ej. `CBR95=5.73 < 6.0`).
+    No fijes “2 % cemento / CBR 10 %” como verdad automática: la dosificación se confirma en laboratorio.
+  - `evaluar_reuso_suelo_propio(calicata)`: solo tiene sentido si la anterior dijo
+    `requiere_mejoramiento`. Si `ip < 20.0` **y** `pasa_200 < 35.0` **y** la clasificación AASHTO
+    es aceptable → `apto_reuso` (mejorable con su propio suelo). Si falla algo →
+    `requiere_cantera`, citando los valores reales y qué criterio falló
+    (ej. `IP=23.22 >= 20.0; pasa_200=69.2 >= 35.0`). La lista de grupos AASHTO aceptados va en una
+    constante con nombre (`GRUPOS_AASHTO_APTOS`) y se confirma con el especialista; deja explícito
+    qué grupos observas en el Proyecto A (C-03 A-6(7), C-05 A-2-4(0), cantera Sinchao A-1-b(0)).
+  - `evaluar_cantera(cantera)`: evalúa cada muestra de cantera con los mismos criterios
+    (`ip < 20.0`, `pasa_200 < 35.0`, AASHTO aceptable) y CBR suficiente (confirma con el especialista
+    si se exige `cbr_95 >= 6.0`); devuelve `apta` / `no_apta` + motivo con valores reales.
+  - `determinar_escenario(proyecto)`: recorre calicatas y canteras y devuelve uno de:
+    `mejorable_suelo_propio` (ninguna requiere cantera) ·
+    `requiere_cantera_en_estudio` (alguna requiere cantera y hay una cantera con muestra apta) ·
+    `requiere_cantera_sin_estudio` (alguna requiere cantera y no hay datos de cantera; si hay datos
+    pero ninguna muestra cumple, devuelve este escenario con observación “cantera no apta / buscar
+    otra o pedir dato”).
+  - `decidir_expediente(proyecto, revisado)`: prioridad `pedir_dato` (falta un dato crítico o el
+    escenario es `requiere_cantera_sin_estudio` → solicitar `estudio_canteras`/dato al prospector)
+    > `resolver_discrepancias` (discrepancias abiertas) > `pasar_a_diseno`.
+- [ ] Umbrales como constantes con nombre al inicio del archivo (`UMBRAL_CBR = 6.0`,
+      `UMBRAL_IP = 20.0`, `UMBRAL_PASA_200 = 35.0`, `GRUPOS_AASHTO_APTOS`, etc.):
       jamás números sueltos escondidos dentro de un `if` tres líneas después.
-- [ ] **Verificación parcial:** aún sin test formal, pídele a Python la clasificación de C-03 y C-07
-      en una línea (como en 1.2) y confirma a ojo: C-03 → `mixta` con alerta; C-07 → `apta`.
+- [ ] **Verificación parcial:** aún sin test formal, pídele a Python la clasificación y reúso de C-03,
+      C-05 y C-07 en una línea (como en 1.2) y confirma a ojo: C-03 y C-05 → `requiere_mejoramiento`
+      y `requiere_cantera`; C-07 → `apta`; Sinchao C-01 → cantera `apta`; escenario del Proyecto A →
+      `requiere_cantera_en_estudio`; decisión → `resolver_discrepancias`.
 
 ### 1.4 Crear `src/aadp/domain/discrepancies.py` (comparar documentos entre sí)
 
@@ -709,6 +804,10 @@ Repaso S7 (carpeta `S7 Modularización de prompts en agentes`): lo que es regla 
   6) `windepav.entrada.E_subrasante` (633) vs `windepav.resultados.E_subresante_mostrada` (857.6).
       Cada hallazgo = un `Discrepancia(tipo, severidad, detalle)` con los dos valores comparados en el detalle.
       (Los puntos 4 y 5 son dos hojas distintas, por eso cuentan como dos discrepancias: en total 6.)
+- [ ] **Observación adicional (no es una de las 6 discrepancias):** `documentos.estudio_canteras`
+      tiene `adjunto: false` y `archivo: null` porque el informe formal de cantera Sinchao no está en
+      `caso_01` (solo el resumen OCR de la memoria pág. 8). Regístrala como observación/acción
+      “solicitar informe formal de cantera al prospector”; no la sumes al conteo de 6.
 - [ ] **Verificación parcial:** imprime la lista en una línea de terminal; debes contar 6 y leer ambos números de cada par.
 
 ### 1.5 Tests: `tests/test_rules.py` y `tests/test_discrepancies.py` (tu red de seguridad)
@@ -724,16 +823,26 @@ Repaso S7 (carpeta `S7 Modularización de prompts en agentes`): lo que es regla 
 
 | Chequeo | Esperado |
 |---|---|
-| Calicatas aptas | 15 |
-| Mixtas (CBR95 < 6) | C-03 (5.73), C-05 (5.93) |
-| Alertas de cemento | C-03 y C-05 |
+| Calicatas aptas (CBR95 ≥ 6) | 15 |
+| Requieren mejoramiento (CBR95 < 6) | C-03 (5.73), C-05 (5.93) |
+| Reúso con suelo propio: C-03 | `requiere_cantera` — IP 23.22 ≥ 20 y pasa 200 69.2 ≥ 35 (AASHTO A-6(7)) |
+| Reúso con suelo propio: C-05 | `requiere_cantera` — IP 20.23 ≥ 20; pasa 200 32.92 cumple (AASHTO A-2-4(0)) |
+| Cantera Sinchao (3 muestras) | `apta`: IP 6.16/5.87/6.20 < 20; pasa 200 7.48/9.26/8.21 < 35; AASHTO A-1-b(0); CBR 44.00/47.02/40.40 |
 | Datos faltantes en las 17 | 0 |
 | Discrepancias del expediente | 6 (conteo «treinta y dos (51)», texto reservorio, 17 vs 51, 2 hojas APU ajenas 15/17 cm cemento GU, WinDepav E 633 vs 857.6) |
-| Decisión de expediente | `resolver_discrepancias` (no pasa a diseño) |
+| Escenario Proyecto A | `requiere_cantera_en_estudio` (situación 2; datos de Sinchao en memoria pág. 8) |
+| Observación documental | `estudio_canteras.adjunto = false`: solicitar informe formal de cantera al prospector (no suma a las 6) |
+| Decisión de expediente | `resolver_discrepancias` (no pasa a diseño mientras estén abiertas) |
 
-- [ ] Si tu `rules.py` aún no tiene la *decisión de expediente*, agrégala en 1.5 como una función en `rules.py`:
-      recibe el proyecto + lo revisado y devuelve `pedir_dato` / `resolver_discrepancias` / `pasar_a_diseno`
-      según haya faltantes o discrepancias abiertas, en ese orden de prioridad.
+- [ ] Agrega en `rules.py` la *decisión de expediente*: `decidir_expediente(proyecto, revisado)` devuelve
+      `pedir_dato` / `resolver_discrepancias` / `pasar_a_diseno` con esta prioridad: primero faltantes
+      críticos o escenario `requiere_cantera_sin_estudio` (pedir `estudio_canteras`/dato al prospector),
+      luego discrepancias abiertas, y solo si no hay nada de lo anterior pasa a diseño.
+- [ ] Agrega **casos sintéticos** en `tests/test_rules.py` para cubrir las casuísticas de suelos:
+      calicata CBR < 6 con IP 15 y pasa 200 25 y AASHTO apto → `mejorable_suelo_propio`;
+      proyecto con esa calicata → escenario `mejorable_suelo_propio`;
+      proyecto con C-03 y `canteras: []` → escenario `requiere_cantera_sin_estudio` y decisión `pedir_dato`;
+      cantera con IP ≥ 20 o pasa 200 ≥ 35 → `no_apta`; dato crítico faltante → `observacion` + `pedir_dato_al_prospector`.
 
 ### 1.6 Cerrar la fase (ADR + commit de hito)
 
@@ -798,8 +907,10 @@ LLM/tool para lo ambiguo del lenguaje y el layout; humano en G1.
 2. **Extracción fuerte solo con lo seleccionado (`gemini-3.8-flash` o `gemini-4-hydrogen`):**
    a esas páginas/segmentos les pasas el esquema del contrato (1.0.2) y, si la tabla es imagen,
    la **imagen de la página** (no solo texto). Devuelve el JSON candidato con procedencia y
-   confianza por registro/campo; instrucción explícita de `null`/confianza baja si no está seguro.
-3. **Cierre determinista:** loader 1.2 + validadores + diff contra el dorado 1.0.3; lo dudoso a G1.
+   confianza por registro/campo: bloques `documentos`, `calicatas[]`, `trafico` y, si aplica,
+   `canteras[]`; instrucción explícita de `null`/confianza baja si no está seguro.
+3. **Cierre determinista (la validación es parte de la extracción):** loader 1.2 + validadores
+   (esquema, evidencia, conteos, rangos, ΣEE) + diff contra el dorado 1.0.3; lo dudoso a G1.
 
 El índice del modelo barato es una **hipótesis de dónde mirar**, no verdad: si omite una página
 relevante, el diff contra el dorado lo delata (17/17, ΣEE, campos nulos) y se corrige el locator o
@@ -856,13 +967,197 @@ justifícala en el ADR: para el corte S9/S10 no bloquea; los scripts 01–02 usa
       (ignorado por git), jamás sobre el dorado.
 - [ ] El candidato debe pasar, en orden: 1) tu loader sin errores, 2) diff contra la salida dorada
       de 1.0.3 (campos iguales, `null` donde la fuente no trae el dato, procedencia completa),
-      3) conteos: 17/17 calicatas y ΣEE = 373823. Toda diferencia se explica por escrito o es un defecto.
+      3) conteos: 17/17 calicatas, ΣEE = 373823 y 3/3 muestras de cantera Sinchao cuando se pide
+      la extracción de la Tabla 03. Toda diferencia se explica por escrito o es un defecto.
 - [ ] Registra las discrepancias detectadas como observaciones (no las corrijas en silencio):
-      el JSON candidato conserva, por ejemplo, el “treinta y dos (51)” en `documentos` como señal para G1.
+      el JSON candidato conserva, por ejemplo, el “treinta y dos (51)” en `documentos` como señal
+      para G1; y en `documentos.estudio_canteras` deja `adjunto: false` / la observación de solicitar
+      el informe formal de cantera (solo existe el resumen OCR de la memoria pág. 8).
 - [ ] Solo tras el gate G1 (revisión humana) promueves un candidato a `data/processed/`
       y commiteas ese cambio como hito separado, con el diff resumido en el mensaje de commit.
 
 **Autoevaluación S5/S7:** ¿qué va en el prompt y qué va en código? (Regla: negocio en dominio; prompt solo orquesta.) ¿Y qué va en el contrato? (Todo lo que otro componente necesita para confiar en este JSON sin abrir el PDF.)
+
+#### Paso 1.7.A — Índice de páginas con el modelo barato (primer tramo, lo que haremos ahora)
+
+*Repaso de clases (rutas exactas en la tabla “Rutas de las clases”):*
+- **S9** (`S9 Agentes con memoria contextual`): el índice es el **mapa de contexto**; primero ubicas dónde está la información y después cargas solo esas páginas en la memoria de trabajo (context engineering).
+- **S5** (`S5 Ingeniería de prompts funcionales`): **salida estructurada** con esquema JSON; un prompt = una tarea (ubicar páginas, **no** extraer valores numéricos).
+- **S6** (`S6 Razonamiento mediante prompts`): el modelo observa el PDF y decide dónde mirar; estrategia en dos pasadas (modelo barato localiza → modelo fuerte extrae).
+- **S7** (`S7 Modularización de prompts en agentes`, ejercicios `e2-contrato-y-gate`, `e5-hitl`, `v3-pipeline-dos-gates`): el índice es el **contrato** entre locator y extractor; es un paso de workflow con validación/gate, no un texto libre.
+- **S8** (`S8 Arquitectura de un agente`): el índice se guarda como **artefacto de estado** (`data/raw/indice_proyecto_a.json`), auditable y reutilizable por el extractor.
+- **S4** (`S4 Evaluación de modelos LLM`): se mide el **recall** del locator (¿encontró todos los rangos relevantes?) contra la referencia conocida y G1.
+
+**Por qué así:** el modelo barato (`gemini-3.5-flash-lite`, pensamiento mínimo) lee el PDF completo y devuelve solo `rangos` y `no_encontrado`; el script arma el envoltorio y el modelo fuerte nunca ve el PDF entero, solo los rangos elegidos. Buscamos **todas** las apariciones de calicatas —tabla resumen y anexos/certificados— porque la consistencia se verifica comparando ambas: si difieren, **manda el anexo** y se registra la observación. Lo mismo para tráfico (sección de ejes equivalentes) y canteras (si el estudio las trae). El locator **no llena el JSON final**: solo dice dónde mirar; el contrato completo está en `docs/02_contrato_datos.md` (“Contrato del índice de páginas (locator)”).
+
+**Decisiones cerradas (16/12/2026):**
+
+- **Envoltorio:** el **script** fija `proyecto`, `esquema_version`, `documento`, `archivo` y
+  `total_paginas` (conteo real con `pypdf`); el modelo solo devuelve `rangos[]` y
+  `no_encontrado[]` por PDF. El script tampoco confía en el orden ni en los `id` del modelo:
+  ordena los rangos por página y **regenera los `id`** como
+  `{suelos|trafico|canteras}_{bloque}_{NN}` (NN de 2 dígitos desde `01` por documento+bloque).
+- **Matriz estricta documento → bloques:** `estudio_suelos` → `calicatas_resumen`,
+  `calicatas_anexo`, `canteras`; `estudio_trafico` → `trafico_ee`; `estudio_canteras` →
+  `canteras`. Cada bloque aplicable debe quedar en `rangos` o en `no_encontrado`; un bloque
+  de otro documento es error estructural. `canteras` en `no_encontrado` es válido (en el
+  Proyecto A es lo esperado en suelos).
+- **`evidencia` se queda** como línea/subtítulo/oración literal corta para tu revisión
+  manual (G1). El modelo sí lee PDFs escaneados porque recibe el PDF nativo (con visión);
+  **no** se contrasta la cita contra `pypdf` en el flujo: la capa de texto no existe en
+  escaneados y daría falsos negativos. Un tester futuro podría informarlo, pero no bloquea.
+- **Chequeo estructural mínimo en flujo** (sin LLM; salvaguarda antes de 1.7.B): JSON,
+  tipos/enums con normalización básica, `id` únicos, páginas dentro del total, matriz y
+  cobertura. No juzga contenido ni valores; si algo falla, no se pasa a 1.7.B.
+- **Crudos versionados:** `docs/runs/indice_<documento>_raw.json` con la respuesta cruda +
+  metadatos (`documento`, `archivo`, `modelo`, `fecha_utc`, `uso`, `respuesta_cruda`,
+  `json_parseado`), sin API key. Como `.gitignore` solo ignora `docs/runs/*.log`, estos
+  `.json` quedan en git como evidencia de auditoría.
+- **Sin fallback silencioso:** el locator usa `gemini-3.5-flash-lite`; si la API falla
+  (key inválida, modelo no disponible, cuota, parseo), se detiene con mensaje claro.
+
+- [ ] **Paso 1 — Preparar entradas.** Copia solo los PDFs de entrada de `caso_01` a `data/raw/` (o lee directo de `G:` en solo lectura):
+  ```powershell
+  $origen = "G:\Unidades compartidas\data_proyectos\_proyectos_en_desarrollo\_agente_diseño_pavimentos\caso_01"
+  Copy-Item "$origen\INFORME  DE SUELOS-samana ok.pdf" "D:\utec_agentes_ia\aadp\data\raw\"
+  Copy-Item "$origen\2. ESTUDIO DE TRAFICO.pdf" "D:\utec_agentes_ia\aadp\data\raw\"
+  ```
+  Para esta pasada entran `estudio_suelos` (`INFORME  DE SUELOS-samana ok.pdf`, 47 pág.) y
+  `estudio_trafico` (`2. ESTUDIO DE TRAFICO.pdf`, 83 pág.); si existiera un PDF separado de
+  `estudio_canteras`, sería el tercero y también se copia. `memoria_calculo` (`MC
+  Estabilización - CA-893 v.pdf`) y `presupuesto` **no** entran en esta pasada (son
+  contraste; en el Proyecto A la Tabla 03 de cantera Sinchao está en la memoria pág. 8 y se
+  maneja aparte, sin sembrarla en el prompt).
+- [ ] **Paso 2 — Revisar el prompt del locator** en `config/prompts/locator_indice.md`
+  (ya creado por el asistente). Modelo `gemini-3.5-flash-lite`; PDF nativo como entrada;
+  salida **solo JSON** (sin Markdown) con el **fragmento** `{"rangos":[...],
+  "no_encontrado":[...]}`. Campos de cada rango: `bloque`, `pagina_inicio`, `pagina_fin`
+  (enteros 1-based inclusive), `descripcion`, `evidencia` (literal corta), `confianza`
+  (0–1) y `muestras` (opcional, IDs visibles; no valores). El prompt no lleva páginas del
+  Proyecto A ni pide `id`, `documento`, `archivo`, `total_paginas`, CBR ni ESAL. El script
+  agrega al prompt un mensaje corto con `documento` y `bloques_a_buscar` (la matriz de
+  arriba); el modelo debe buscar solo esos bloques.
+- [ ] **Paso 3 — Escribir `scripts/00_indice_locator.py` y correrlo.** El script (lo escribes tú)
+  debe, en este orden:
+  1. Cargar `.env` con `python-dotenv` y verificar `GOOGLE_API_KEY`. Si la API responde
+     `400 API key not valid`, `404` modelo no disponible o `429` cuota, mostrar mensaje claro
+     y detenerse.
+  2. Definir la lista de entrada: `estudio_suelos` → `INFORME  DE SUELOS-samana ok.pdf`;
+     `estudio_trafico` → `2. ESTUDIO DE TRAFICO.pdf` (+ `estudio_canteras` si existe un PDF
+     aparte), en `data/raw/`. Obtener `total_paginas` con `pypdf.PdfReader`.
+  3. Una llamada por PDF a `gemini-3.5-flash-lite` con `google-genai` directo (`genai.Client`;
+     si usas LangChain, el nombre es `google_genai:gemini-3.5-flash-lite`; luego se integra a
+     `src/aadp/io/` en 1.7): PDF nativo (`types.Part.from_bytes(data=pdf_bytes,
+     mime_type="application/pdf")`) + texto de `config/prompts/locator_indice.md` + mensaje
+     con `documento` y `bloques_a_buscar`; temperatura baja/0 y salida JSON
+     (`response_mime_type="application/json"` si el SDK lo permite). Antes de `json.loads`,
+     quitar fences Markdown (` ```json `) si el modelo las agrega; si no parsea, guardar el
+     crudo, explicar el error y **no** escribir candidato.
+  4. Guardar la respuesta cruda por documento en `docs/runs/indice_<documento>_raw.json`
+     (por ejemplo `indice_estudio_suelos_raw.json`) con `documento`, `archivo`, `modelo`,
+     `fecha_utc`, `uso` (si la API lo devuelve), `respuesta_cruda` (texto tal cual) y
+     `json_parseado` (o `null`).
+  5. Normalizar el fragmento: quitar fences si quedaron, convertir páginas/confianza que
+     lleguen como texto (`"7"` → `7`, `"0.9"` → `0.9`), `muestras` ausente o `null` → `[]`,
+     recortar espacios. Ordenar `rangos` por `pagina_inicio` (y `pagina_fin`) y regenerar
+     `id` por (documento, bloque). Armar cada entrada de `documentos[]` con
+     `documento`, `archivo`, `total_paginas` fijos y `rangos`/`no_encontrado` del modelo.
+  6. Escribir el candidato combinado en `data/raw/indice_proyecto_a.json` (UTF-8, indent 2,
+     `ensure_ascii=False`) con `proyecto: "Proyecto A"` y `esquema_version: "indice_v1"`.
+     Nunca escribir sobre `data/processed/proyecto_a.json` (dorado de datos) ni sobre
+     `data/processed/indice_proyecto_a.json` (golden del índice).
+  Verificación: `git status --short` no muestra `data/raw/indice_proyecto_a.json` (está
+  ignorado) y sí muestra los crudos nuevos en `docs/runs/`; abres el candidato y ves dos
+  documentos (suelos y tráfico) con `rangos` y `no_encontrado`.
+- [ ] **Paso 4 — Escribir `scripts/00b_validar_indice.py` (sin API) y correrlo.** Uso:
+  ```powershell
+  .\.venv\Scripts\python.exe scripts\00b_validar_indice.py data/raw/indice_proyecto_a.json --pdf-dir data/raw
+  ```
+  Debe aplicar el **chequeo estructural mínimo** (detalle en `docs/02_contrato_datos.md`),
+  imprimir `[OK]`, `[WARN]`, `[ERROR]` legibles y salir con código ≠ 0 si hay errores:
+  - **Errores:** JSON inválido; campo faltante, tipo incorrecto o **campo extra**; enum
+    inválido; `id` repetido; `1 <= inicio <= fin <= total_paginas`; rangos desordenados;
+    bloque no aplicable al documento; `no_encontrado` con bloque inaplicable, duplicado o
+    que también está en `rangos`; bloque aplicable sin declarar (no está ni en `rangos` ni
+    en `no_encontrado`); `descripcion` o `evidencia` vacías; `total_paginas` distinto del
+    conteo real del PDF con `--pdf-dir`.
+  - **Advertencias (`[WARN]`, no bloquean; van a G1):** suelos sin `calicatas_resumen` o sin
+    `calicatas_anexo` (en `no_encontrado`), o tráfico sin `trafico_ee`. `canteras` en
+    `no_encontrado` no es advertencia.
+  - **No hace:** verificación de `evidencia` contra la capa de texto, ni juicio de contenido.
+  - Opcional `--comparar data/processed/indice_proyecto_a.json`: cuando exista golden, calcula
+    por `(documento, bloque)` `recall = |G∩P|/|G|`, `precision = |G∩P|/|P|` y
+    `exacto = (P == G)` usando el **conjunto de páginas** (7–7 + 8–8 ≡ 7–8).
+  Si el chequeo da errores, corrige el script/prompt y vuelve a correr; no pases a G1 con
+  errores estructurales.
+- [ ] **Paso 5 — Validación manual de Marlon (G1) y construcción del golden del índice (S4):**
+  Marlon revisa el candidato `data/raw/indice_proyecto_a.json` (y el reporte del validador) y
+  dice si los rangos tienen sentido. Referencia del Proyecto A (para evaluar, **no** para el
+  prompt): tabla resumen de calicatas en **páginas 7–8** (imagen, `ocr`); anexos/cuadros de
+  clasificación y certificados desde **~pág. 13** (puede devolver uno o varios rangos);
+  `canteras` en el estudio de suelos debe quedar `no_encontrado` (el resumen Sinchao está en
+  la memoria pág. 8); en tráfico la sección de **ejes equivalentes / ESAL** está alrededor de
+  **páginas 56–59** (Tablas 44–50, `2.4 EJES EQUIVALENTES`, `1.1.13 Estimación del ESAL`,
+  E.E totales 373,823 en pág. 56).
+  - **Si Marlon dice “sí”:** ese mismo JSON se promueve tal cual a
+    `data/processed/indice_proyecto_a.json` (golden del índice, versionado) y es la entrada
+    de 1.7.B.
+  - **Si Marlon dice “no”:** anota en `docs/runs/indice_proyecto_a_correcciones.md` el bloque,
+    las páginas predichas y las páginas verdaderas que dicta Marlon, con el tipo de error
+    (omisión / límite / bloque equivocado / falso positivo / `no_encontrado` incorrecto);
+    ajusta el **prompt o la lógica general** (nunca sembrando páginas del Proyecto A en el
+    prompt) y vuelve a correr hasta que G1 diga “sí”. Recién entonces se promueve a golden.
+- [ ] **Paso 6 — Medir y guardar evidencia.** Compara candidato vs golden por
+  `(documento, bloque)` usando el **conjunto de páginas** cubierto por los rangos (rangos
+  adyacentes partidos/unidos equivalentes: 7–7 + 8–8 ≡ 7–8): `recall = |G∩P|/|G|`,
+  `precision = |G∩P|/|P|`, `exacto = (P == G)`; bloques `no_encontrado` exigen `P = ∅`.
+  No se comparan `id`, `descripcion`, `confianza` ni la redacción de `evidencia` (la evidencia
+  es apoyo para G1, no se contrasta contra el PDF). Guarda el resumen de validación/G1 en
+  `docs/runs/` (por ejemplo `indice_proyecto_a_validacion.md`). El golden del índice queda
+  como la única entrada de 1.7.B. (Detalle en `docs/02_contrato_datos.md`, “Golden set del
+  índice”.)
+- [ ] **Ojo con la API:** si la llamada devuelve `API key not valid` (400), revisa que
+  `GOOGLE_API_KEY` en `.env` sea una clave vigente; la que está actualmente en `.env` fue
+  rechazada en una prueba de lectura de imagen (16/12/2026).
+
+**Verificación (1.7.A):** existe `data/processed/indice_proyecto_a.json` (golden aprobado por
+G1) con `estudio_suelos` y `estudio_trafico`; `scripts/00b_validar_indice.py` pasa sin
+errores (puede haber advertencias justificadas en G1); `total_paginas` coincide con los PDFs;
+suelos trae `calicatas_resumen` y `calicatas_anexo`; tráfico trae `trafico_ee`; `canteras`
+en suelos va en `no_encontrado`; los crudos están en `docs/runs/indice_<documento>_raw.json`;
+las correcciones (si hubo) están registradas y el recall/precision contra el golden es 1.0.
+
+**Autoevaluación S9/S5/S7 (1.7.A):** ¿por qué el índice no debe traer valores numéricos, por
+qué conviene ubicar también los anexos aunque la tabla resumen ya esté localizada y por qué
+el script —y no el modelo— fija los metadatos y los `id`?
+
+#### Paso 1.7.B — Extracción de los rangos seleccionados (siguiente tramo)
+
+*Repaso de clases:* **S5** (salida estructurada contra el contrato final), **S6** (el extractor fuerte interpreta tablas/imágenes solo en lo seleccionado), **S7** (contrato y gate; el extractor no se salta la validación), **S9** (solo entran a la ventana las páginas elegidas; cada dato conserva procedencia).
+
+**Por qué así:** ya sabemos dónde mirar; ahora se recorta cada rango con `pypdf` (o se le
+indica al modelo solo esas páginas) y se envía al modelo fuerte (`gemini-3.8-flash` o
+`gemini-4-hydrogen`) con el esquema final. Así el modelo fuerte no gasta contexto en las 130
+páginas y la extracción es auditable por bloque.
+
+- [ ] **Entrada:** `data/processed/indice_proyecto_a.json` (golden del índice aprobado por G1)
+      + PDFs. Recortar por rango con `pypdf` (`PdfReader`, `PdfWriter`, `add_page`, `write`)
+      a un PDF pequeño por bloque.
+- [ ] **Extracción por bloque:**
+  - `calicatas_resumen` → `calicatas[]` (Tabla 01: calicata, LL, IP, pasa 200, SUCS, AASHTO,
+    MDS, OCH, CBR95) con `provenance` (`documento`, `pagina`, `metodo`, `confianza`).
+  - `calicatas_anexo` → valores de anexos/certificados por calicata para **verificar
+    consistencia** contra el resumen: si difieren, **manda el anexo/certificado**, se registra
+    la observación y se actualiza `coincide_certificado` (`true`/`false`/`null`).
+  - `canteras` → `canteras[]` si el bloque existe (mismo esquema que calicatas, más `cantera`,
+    `muestra`, `sucs` puede ser `null`). Si `no_encontrado`, no se inventa: observación y,
+    según el escenario, solicitud de `estudio_canteras` al prospector.
+  - `trafico_ee` → `trafico` (`esal`, `tipo_calculado`, `detalle[]` por vehículo con FC/FD/FP/EE);
+    validar ΣEE = `trafico.esal`.
+- [ ] **Cierre:** loader/validadores (1.2) + diff contra el dorado (1.0.3) + G1; el candidato
+      se guarda en `data/raw/proyecto_a_extraido.json` y solo se promueve tras G1 (1.7).
+
+**Autoevaluación S5/S7/S9 (1.7.B):** ¿por qué el extractor fuerte recibe solo el rango y no el PDF completo, y qué manda si el resumen y el anexo no coinciden?
 
 ## Fase 2 — Agente 01 · Simple reflex (S10 tipo 1 + S6 ReAct)
 
@@ -875,18 +1170,20 @@ dominio, no el texto del modelo. Si este agente “recordara” calicatas anteri
 contaminado la comparación con el model-based de la Fase 3.
 
 - [ ] `agents/state.py`: nada que persistir para este tipo (sin checkpointer, cada `invoke` aislado).
-- [ ] `agents/tools.py` (parte 01): `listar_calicatas`, `clasificar_calicata`, `registrar_observacion`
+- [ ] `agents/tools.py` (parte 01): `listar_calicatas`, `clasificar_calicata`,
+      `evaluar_reuso_suelo_propio`, `registrar_observacion`
       — cada tool **llama al dominio**, no calcula por su cuenta.
 - [ ] Completar `config/prompts/simple_reflex.md`: orden obligatorio y formato de respuesta.
-      No copies las reglas CBR al prompt: están en Fase 1.
+      No copies las reglas CBR/reúso al prompt: están en Fase 1.
 - [ ] `agents/simple_reflex.py`: `create_agent(modelo Gemini, tools, system_prompt=...)` (ver factories en Fase 3 si prefieres centralizar).
 - [ ] `scripts/01_simple_reflex.py` con argparse: `--offline` (solo motor de reglas) y modo LLM por defecto.
-- [ ] Al cerrar, imprimir **resumen verificado por el dominio** (aptas/mixtas/alertas/faltantes),
+- [ ] Al cerrar, imprimir **resumen verificado por el dominio**
+      (aptas / requieren mejoramiento / aptas para reúso / requieren cantera / faltantes),
       no solo el texto del LLM.
 - [ ] Guardar corrida LLM en `docs/runs/01_simple_reflex_*.txt`.
 - [ ] `tests/test_tools_offline.py` (subconjunto 01): llamar la tool de clasificación con un registro falso.
 
-**Verificación:** offline y Gemini coinciden: 15 aptas, C-03/C-05 mixtas, 2 alertas de cemento.
+**Verificación:** offline y Gemini coinciden: 15 aptas; C-03 y C-05 requieren mejoramiento y no son aptas para reúso con suelo propio → requieren cantera; con la cantera Sinchao disponible (situación 2, con salvedad documental) el escenario es `requiere_cantera_en_estudio`.
 
 **Autoevaluación S10-1:** ¿por qué este agente no necesita estado? ¿Qué error repetiría siempre?
 
@@ -903,18 +1200,22 @@ Por eso las tools devuelven `Command` que actualiza el estado y el prompt dinám
 en cada paso: sin eso, el agente repetiría trabajo o decidiría a ciegas.
 
 - [ ] `agents/state.py`: `EstadoExpediente(AgentState)` con reducers:
-      `documentos` (dict), `calicatas_revisadas` (lista única), `observaciones` y `discrepancias`
-      (acumulación sin duplicados), `decision` (último valor). Guarda IDs y estados, no PDFs.
+      `documentos` (dict), `calicatas_revisadas` (lista única), `canteras_revisadas` (lista única),
+      `observaciones` y `discrepancias` (acumulación sin duplicados), `escenario` y `decision`
+      (último valor). Guarda IDs y estados, no PDFs.
 - [ ] Tools que mutan estado devuelven `Command(update={...})` + `ToolMessage`:
-      `registrar_documento`, `revisar_calicata` / `revisar_todas`, `detectar_discrepancias_tool`,
-      `decidir_paso`, `resumen_expediente` (solo lectura).
+      `registrar_documento`, `revisar_calicata` / `revisar_todas`, `revisar_cantera` (si existe),
+      `detectar_discrepancias_tool`, `determinar_escenario_tool`, `decidir_paso`,
+      `resumen_expediente` (solo lectura).
 - [ ] Completar `config/prompts/model_based.md` y el `@dynamic_prompt` que inyecta en cada paso:
-      documentos registrados, calicatas n/N, nº de observaciones/discrepancias y decisión actual.
+      documentos registrados, calicatas n/N, canteras n/N, nº de observaciones/discrepancias,
+      escenario y decisión actual.
 - [ ] `agents/model_based.py`: `create_agent(..., state_schema=EstadoExpediente, middleware=[prompt dinámico])`.
 - [ ] `scripts/02_model_based.py` con `--simular` (mismo recorrido sin LLM) y modo LLM.
 - [ ] Al final, imprimir el **detalle desde el estado** (observaciones y discrepancias literales),
       nunca lo que el LLM recuerde de su propio texto.
-- [ ] Tests offline del estado: tras la simulación, decisión `resolver_discrepancias` y 6 discrepancias.
+- [ ] Tests offline del estado: tras la simulación, escenario `requiere_cantera_en_estudio`,
+      decisión `resolver_discrepancias`, 6 discrepancias y la observación del informe formal de cantera.
 - [ ] Guardar corrida LLM en `docs/runs/02_model_based_*.txt`.
 
 **Verificación:** simulación y Gemini terminan en la misma decisión; el prompt dinámico refleja el avance paso a paso.
@@ -972,8 +1273,8 @@ En el demo del curso, el “workspace” es la CLI/scripts + estos mismos pasos 
 
 | Usuario | Interactúa así (puntual, por excepción) | Qué NO hace |
 |---|---|---|
-| **Prospector** | Sube el pedido por el sistema interno: entidad, solución pedida y documentos en su casilla (suelos / tráfico). Recibe avisos de faltantes y el paquete final para sustentar. | No opera el agente ni ve costos internos. |
-| **Analista (usuario principal)** | Abre su proyecto y ve etapa, checklist y pendientes. Confirma la clasificación dudosa, revisa la tabla extraída *con procedencia y confianza*, resuelve observaciones, sube el CSV de WinDepav cuando corre la tool manual, pide el cierre. Puede preguntar al copiloto (“¿por qué C-03 genera mixta?) — la respuesta cita el JSON y la página, no re-lee el PDF. | No copia datos a mano ni decide cálculos que corresponden a la tool. |
+| **Prospector** | Sube el pedido por el sistema interno: entidad, solución pedida y documentos en su casilla (suelos / tráfico; y `estudio_canteras` cuando se le solicita). Recibe avisos de faltantes (incluido el informe de cantera) y el paquete final para sustentar. | No opera el agente ni ve costos internos. |
+| **Analista (usuario principal)** | Abre su proyecto y ve etapa, checklist y pendientes. Confirma la clasificación dudosa, revisa la tabla extraída *con procedencia y confianza*, resuelve observaciones, sube el CSV de WinDepav cuando corre la tool manual, pide el cierre. Puede preguntar al copiloto (“¿por qué C-03 requiere cantera?”) — la respuesta cita el JSON y la página, no re-lee el PDF. | No copia datos a mano ni decide cálculos que corresponden a la tool. |
 | **Jefe de ingeniería (G2)** | Recibe solo el paquete en estado de revisión: diffs contra la propuesta, discrepancias restantes y el checklist de cierre. Aprueba o corrige; su corrección es la señal que alimenta la memoria (Fase 7). | No revisa el trabajo interno página por página. |
 | **Cliente/entidad** | No interactúa con el sistema. Recibe el paquete entregable ya sellado. | Nunca ve precios internos ni históricos. |
 
@@ -998,19 +1299,22 @@ accesorio para explicar — nunca un chat libre del que dependa el cálculo: tod
 *Repaso S10 (carpeta `S10 Agentes reflexivos`): simular estados futuros hasta cumplir una meta. Aquí la meta la fija el método, no el LLM.*
 
 **Por qué así (S10 tipo 3 + S6 planificación):** este es el primer tipo que *busca* en vez de
-solo reaccionar: prueba un espesor, la tool lo evalúa contra la meta (daño ≤ 1 o EE de diseño)
-y recién ahí decide si sube el espesor. La meta y la evaluación viven en la tool/método porque
-son normalizadas (AASHTO/WinDepav); si el LLM estimara los daños “a ojo”, la búsqueda sería
-ficción. Por eso el bloqueante real de esta fase no es el prompt: es conseguir resultados reales.
+solo reaccionar: prueba un espesor de estabilización, la tool lo evalúa contra la meta (daño ≤ 1
+o EE de diseño) y recién ahí decide si sube el espesor. La meta y la evaluación viven en la
+tool/método porque son normalizadas (WinDepav en v1); si el LLM estimara los daños “a ojo”, la
+búsqueda sería ficción. Por eso el bloqueante real de esta fase no es el prompt: es conseguir
+resultados reales. *(La ruta AASHTO 93 / otros pavimentos queda diferida a F6.)*
 
 Decisión previa (elige una ruta y regístrala en ADR):
 
-- [ ] **Ruta WinDepav (recomendada primero):** el agente arma la hoja de corrida (anexo C);
-      el analista corre WinDepav y exporta CSV; la tool `leer_resultados_windepav` lee ese CSV/manual.
-- [ ] **Ruta AASHTO 93:** cuando llegue el Excel con macros, replicar el método en `tools/aashto93.py`
-      y validar contra históricos (mismos espesores).
+- [ ] **Ruta WinDepav (v1):** el agente arma la hoja de corrida (anexo C); el analista corre
+      WinDepav y exporta CSV; la tool `leer_resultados_windepav` lee ese CSV/manual.
+- [ ] **Ruta AASHTO 93 (fase posterior F6):** cuando llegue el Excel con macros, replicar el
+      método en `tools/aashto93.py` y validar contra históricos (mismos espesores).
 
-- [ ] `agents/goal_based.py`: meta = daño ≤ 1 (fatiga y compresión) o espesor que soporta los EE de diseño.
+- [ ] `agents/goal_based.py`: meta = daño ≤ 1 (fatiga y compresión) con el ESAL de diseño
+      (373,823 en el Proyecto A) y el espesor/alternativa de estabilización; validar si el
+      candidato es suelo propio estabilizado o reemplazo con cantera según el escenario de 1.3.
 - [ ] Tool determinista de evaluación por espesor candidato; el agente itera 18 → 20 → 22 → 24 cm (ejemplo)
       **solo con resultados reales de la tool**, nunca con daños estimados por el LLM.
 - [ ] `scripts/03_goal_based.py` con `--offline` usando la corrida real de 20 cm (daños 0.092 / 0.060).
@@ -1025,20 +1329,24 @@ Decisión previa (elige una ruta y regístrala en ADR):
 *Repaso S10 (carpeta `S10 Agentes reflexivos`): comparar opciones con función de utilidad y elegir la de mayor score.*
 
 **Por qué así (S10 tipo 4):** hasta aquí cada agente respondía una pregunta (“¿cumple?”);
-este responde “¿cuál conviene más?”. Para eso necesita una función de utilidad explícita
-(precio/m², mantenimiento, vida útil) fuera del LLM: si el score lo inventara el modelo,
-la comparativa no sería auditable. Por eso los costos supuestos se marcan como supuestos
-y el script se niega a decidir sin ellos — la limitación clásica de este tipo es una
-función de utilidad mal definida, no un prompt débil.
+este responde “¿cuál conviene más?”. En v1 las alternativas son de estabilización: usar el
+**suelo propio** (cuando cumple reúso) vs. **reemplazar con material de cantera** (cuando
+cumple), con costo por m², acarreo, mantenimiento y vida útil. Para eso necesita una función
+de utilidad explícita fuera del LLM: si el score lo inventara el modelo, la comparativa no sería
+auditable. Por eso los costos supuestos se marcan como supuestos y el script se niega a decidir
+sin ellos — la limitación clásica de este tipo es una función de utilidad mal definida, no un
+prompt débil. *(La comparativa con concreto/asfalto/adoquinado queda para F6.)*
 
-- [ ] **Decisión de costos (bloqueante):** fuente interna de precio/m², mantenimiento y vida útil
-      por alternativa, **o** autorización expresa de supuestos marcados como tales en el código/docs.
-- [ ] Ojo tráfico: los EE se recalculan por tipo (concreto ≠ flexible/semirrígido). Nunca copies
-      los 373,823 del estudio sin revisar para qué tipo fueron calculados.
-- [ ] `tools/costos.py`: precio/m² + mantenimiento × vida útil por alternativa (concreto, asfalto,
-      adoquinado, mixta). Supuestos visibles y editables, jamás ocultos en el prompt.
+- [ ] **Decisión de costos (bloqueante):** fuente interna de precio/m², acarreo/mantenimiento y
+      vida útil para estabilización con suelo propio vs cantera, **o** autorización expresa de
+      supuestos marcados como tales en el código/docs.
+- [ ] Ojo tráfico: en v1 el ESAL de diseño (373,823) es el del estudio para flexible/semirrígido
+      y aplica a WinDepav; si más adelante comparas con concreto, recalcula los EE (no los copies).
+- [ ] `tools/costos.py`: costo por m² + mantenimiento × vida útil por alternativa de estabilización
+      (suelo propio vs cantera). Supuestos visibles y editables, jamás ocultos en el prompt.
 - [ ] `agents/utility_based.py`: tool `evaluar_alternativa()` con score ponderado; el prompt exige
-      comparar **todas** antes de decidir. Manda el precio/m²; el argumento del concreto es vida útil.
+      comparar **todas** las alternativas válidas del escenario antes de decidir. Manda el precio/m²;
+      el argumento de la cantera es vida útil/acarreo frente al reúso.
 - [ ] `scripts/04_utility.py` + salida comparativa en `docs/runs/` (tabla con costo inicial y costo de ciclo de vida).
 
 **Verificación:** cambiando un costo supuesto, el ranking cambia de forma explicable; sin costos, el script se niega a decidir.
@@ -1058,7 +1366,9 @@ Sin ese store persistente, “aprender de correcciones” sería solo una frase 
 - [ ] `memory/episodic.py` + store local JSON (patrón `05_learning_store.json` del repo de clase):
       cada caso guarda inputs, propuesta y corrección, por (solución, zona, suelo).
 - [ ] `agents/learning.py`: tools `leer_lecciones`, `registrar_correccion_jefe` (feedback G2 = señal),
-      `sugerir_ajuste`. El «crítico» es el jefe de ingeniería, no el LLM.
+      `sugerir_ajuste`. El «crítico» es el jefe de ingeniería, no el LLM. Aprende de correcciones
+      de estabilización: excepciones de reúso con suelo propio aprobadas por el especialista,
+      selección de cantera, criterios AASHTO y dosificación.
 - [ ] Empezar con correcciones **simuladas y marcadas como tales**; reemplazar por reales de históricos cuando estén en `data/historical/`.
 - [ ] `scripts/05_learning.py`: procesar N correcciones y mostrar qué sugerencia cambia para un caso nuevo similar.
 - [ ] Conectar con Fase 4: lo aprobado alimenta dreaming; lo corregido baja el score de esa rama.
@@ -1077,14 +1387,16 @@ acierta en proyectos que no inventé para el demo?). Por eso el golden set vive 
 `data/historical/`: se comparte el número (exactitud, recall), nunca el dato interno.
 Reportar el valor medido aunque no alcance la meta es justamente lo que hace defendible el proyecto.
 
-- [ ] `evaluation/golden_set/`: casos resueltos por tipo (fuente: históricos en `data/historical/`, local).
-- [ ] `evaluation/metrics.py`: exactitud por campo (calicata/tráfico), recall de faltantes e inconsistencias,
-      igualdad Python AASHTO 93 vs. Excel en históricos, tiempo de ciclo y retrabajo.
+- [ ] `evaluation/golden_set/`: casos resueltos de estabilización de suelos (fuente: Proyecto A y
+      históricos en `data/historical/`, local).
+- [ ] `evaluation/metrics.py`: exactitud por campo (calicatas/tráfico/canteras), recall de faltantes
+      e inconsistencias, acierto de escenario de estabilización (3 situaciones), tiempo de ciclo y
+      retrabajo. *(La igualdad Python AASHTO 93 vs. Excel se mide en F6, otros pavimentos.)*
 - [ ] `scripts/eval.py`: corre el golden set offline y escribe un resumen en `docs/runs/eval_*.md`.
 - [ ] Metas del Profile Card como umbrales, no como promesa: ≥ 95 % exactitud, ≥ 90 % recall,
       revisión < 0.5 día, 0 entregas sin G2. Reporta el valor medido aunque no llegue.
 
-**Verificación:** el eval corre sin API con los datos del Proyecto A y produce la tabla de discrepancias esperada (6).
+**Verificación:** el eval corre sin API con los datos del Proyecto A y produce la tabla de discrepancias esperada (6), 17/17 calicatas, 3/3 canteras y el escenario `requiere_cantera_en_estudio` (situación 2).
 
 **Autoevaluación S4:** ¿por qué el golden set vive en `data/historical/` (local) y al grupo solo se le reportan las métricas? ¿Qué mide exactitud por campo y qué mide recall?
 
@@ -1100,9 +1412,11 @@ como contrato explícito por archivos (y luego, si aplica, Agent Cards A2A), en 
 estado en memoria entre módulos: un contrato se puede probar, versionar y fallar de forma visible.
 
 - [ ] Escribe el análisis: ¿por qué la solución mixta **sí** es colaboración?
-      (el módulo de pavimento necesita «cómo levanto este suelo» del módulo de mejoramiento).
+      (el módulo de pavimento necesita «cómo levanto este suelo» del módulo de mejoramiento;
+      en v1 se construye el módulo de estabilización y el de pavimento queda como socio de S11).
 - [ ] Contrato por archivos (primera versión, sin red): JSON versionado que el módulo de
-      mejoramiento le entrega al de pavimento (calicatas débiles, mejora aplicada, CBR resultante, procedencia).
+      mejoramiento le entrega al de pavimento (calicatas débiles, escenario de reúso/cantera,
+      mejora aplicada, CBR resultante, procedencia).
 - [ ] Esquema A2A en `docs/`: Agent Card conceptual de cada módulo (nombre, skills, endpoint futuro)
       y qué se necesitaría para pasar de archivos a A2A de verdad.
 - [ ] Demo mínima: un script orquestador que encadena 01 → 02 → (03 si existe) leyendo/escribiendo esos JSON.
@@ -1143,13 +1457,18 @@ estado en memoria entre módulos: un contrato se puede probar, versionar y falla
 - [ ] Ejecutar todo solo con LLM: sin modo offline ni tests, cualquier cambio rompe en silencio.
 - [ ] Dejar `.env`, `.venv/` o históricos en `G:` (ver `CONTEXTO_GENERAL.md` §2).
 - [ ] Crear 03–05 con datos inventados (curvas de daño o costos) en vez de marcar el insumo faltante.
-- [ ] Olvidar que los EE del estudio son para flexible/semirrígido y deben recalcularse para concreto.
+- [ ] Olvidar que los EE del estudio son para flexible/semirrígido y deben recalcularse para concreto (tema de F6, otros pavimentos).
+- [ ] Tratar `memoria_calculo`/`presupuesto` como entradas del prospector, o reclamar que la cantera Sinchao “no existe” cuando solo está el resumen de la memoria pág. 8 sin informe formal adjunto.
+- [ ] Escribir reglas de reúso/cantera solo en el prompt en vez de en `domain/rules.py` con constantes y tests.
 
 ## Registro de avance (rellena a mano)
 
 | Fase | Estado | Evidencia (ruta) | Fecha |
 |---|---|---|---|
-| 0 Setup D: | [ ] | `git log` / primer commit | |
+| 0 Setup D: | [x] | `git log` (`277ebaa`, `0743f15`) | 15/12/2026 |
+| Docs foco v1 (estabilización, canteras) | [x] | docs + `data/processed/proyecto_a.json` con `canteras[]` | 16/12/2026 |
+| 1.7.A Índice locator (modelo barato) | [ ] | `data/processed/indice_proyecto_a.json` (golden G1) + validación en `docs/runs/` | |
+| 1.7.B Extracción de rangos seleccionados | [ ] | `data/raw/proyecto_a_extraido.json` + diff/G1 | |
 | 1 Dominio | [ ] | `pytest -q` en verde | |
 | 2 Simple reflex (01) | [ ] | `docs/runs/01_*.txt` | |
 | 3 Model-based (02) | [ ] | `docs/runs/02_*.txt` | |

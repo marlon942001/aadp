@@ -12,6 +12,7 @@
 
 - TODO: `listar_calicatas`
 - TODO: `clasificar_calicata`
+- TODO: `evaluar_reuso_suelo_propio`
 - TODO: `registrar_observacion`
 
 ## Orden obligatorio
@@ -27,4 +28,6 @@
 
 ## Salida esperada (Proyecto A)
 
-- TODO: aptas / mixtas / alertas de cemento / datos faltantes.
+- TODO: aptas / requieren mejoramiento / aptas para reúso con suelo propio /
+  requieren cantera / faltantes (Proyecto A: 15 aptas; C-03 y C-05 requieren cantera;
+  escenario con cantera Sinchao disponible: `requiere_cantera_en_estudio`).

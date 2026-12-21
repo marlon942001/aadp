@@ -10,14 +10,16 @@
 
 ## Estado que se inyecta en cada paso
 
-- TODO: documentos registrados.
-- TODO: calicatas revisadas (n/N).
-- TODO: observaciones, discrepancias y decisión actual.
+- TODO: documentos registrados (suelos, tráfico y canteras si existen).
+- TODO: calicatas revisadas (n/N) y canteras revisadas (n/N).
+- TODO: observaciones, discrepancias, escenario de estabilización y decisión actual.
 
 ## Tools permitidas
 
 - TODO: registro de documentos
 - TODO: revisión de calicatas (individual y total)
+- TODO: revisión/evaluación de canteras (si existen)
+- TODO: determinación del escenario (suelo propio / cantera en estudio / cantera sin datos)
 - TODO: detección de discrepancias
 - TODO: decisión del siguiente paso
 - TODO: resumen del expediente
@@ -35,4 +37,6 @@
 
 ## Salida esperada (Proyecto A)
 
-- TODO: documentos, observaciones, discrepancias y decisión.
+- TODO: documentos, observaciones, discrepancias, escenario (`requiere_cantera_en_estudio`)
+  y decisión (`resolver_discrepancias`), incluida la observación de solicitar el informe
+  formal de cantera Sinchao (no adjunto en `caso_01`).

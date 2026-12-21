@@ -2,7 +2,7 @@
   "proyecto": "Proyecto A",
   "descripcion": "Camino vecinal rural en la sierra norte del Perú, ~210,000 m². Caso CA-893 anonimizado.",
   "solucion_pedida": "mejoramiento",
-  "origen_datos": "Anexos A-D de Contexto_caso_AADP.pdf (transcripción de la memoria de cálculo y del estudio de tráfico).",
+  "origen_datos": "Anexos A-D de Contexto_caso_AADP.pdf (transcripción de la memoria de cálculo y del estudio de tráfico); canteras: Tabla 03 de la memoria de cálculo (pág. 8).",
   "documentos": {
     "estudio_suelos": {
       "archivo": "INFORME DE SUELOS-samana ok.pdf",
@@ -21,6 +21,13 @@
       "esal": 373823,
       "tipo_calculado": "flexible/semirrígido",
       "nota": "Para concreto se deben recalcular los ejes equivalentes con otros factores."
+    },
+    "estudio_canteras": {
+      "archivo": null,
+      "adjunto": false,
+      "cantera": "Sinchao",
+      "fuente_resumen": "memoria_calculo, página 8, Tabla 03 «Características Material Cantera Sinchao»",
+      "nota": "El informe formal de cantera no está en caso_01 (el prospector lo pasó por otro medio). Los datos de canteras provienen de la tabla resumen en imagen de la memoria (OCR, pendiente de verificación visual en G1); solicitar el informe formal al prospector."
     },
     "memoria_calculo": {
       "archivo": "MC Estabilización - CA-893 v.pdf",
@@ -263,6 +270,47 @@
       "och": 11.0,
       "cbr_95": 6.55,
       "provenance": {"documento": "estudio_suelos", "pagina": 8, "metodo": "ocr", "confianza": 0.94, "coincide_certificado": null}
+    }
+  ],
+  "canteras": [
+    {
+      "cantera": "Sinchao",
+      "muestra": "C-01",
+      "ll": 29.02,
+      "ip": 6.16,
+      "pasa_200": 7.48,
+      "sucs": null,
+      "aashto": "A-1-b(0)",
+      "mds": 2.15,
+      "och": 6.5,
+      "cbr_95": 44.0,
+      "provenance": {"documento": "memoria_calculo", "pagina": 8, "metodo": "ocr", "confianza": 0.85, "coincide_certificado": null}
+    },
+    {
+      "cantera": "Sinchao",
+      "muestra": "C-02",
+      "ll": 28.87,
+      "ip": 5.87,
+      "pasa_200": 9.26,
+      "sucs": null,
+      "aashto": "A-1-b(0)",
+      "mds": 2.15,
+      "och": 6.5,
+      "cbr_95": 47.02,
+      "provenance": {"documento": "memoria_calculo", "pagina": 8, "metodo": "ocr", "confianza": 0.85, "coincide_certificado": null}
+    },
+    {
+      "cantera": "Sinchao",
+      "muestra": "C-03",
+      "ll": 29.12,
+      "ip": 6.2,
+      "pasa_200": 8.21,
+      "sucs": null,
+      "aashto": "A-1-b(0)",
+      "mds": 2.16,
+      "och": 6.54,
+      "cbr_95": 40.4,
+      "provenance": {"documento": "memoria_calculo", "pagina": 8, "metodo": "ocr", "confianza": 0.85, "coincide_certificado": null}
     }
   ],
   "trafico": {

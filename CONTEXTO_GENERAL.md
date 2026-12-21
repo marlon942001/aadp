@@ -7,22 +7,36 @@ El contexto maestro del caso (con el bloque «ESTADO VIGENTE») sigue en la
 carpeta compartida de `G:`; ver el mapa de archivos más abajo.
 
 - **Proyecto:** AADP — Agente de Apoyo al Diseño de Pavimentos.
+- **Alcance v1 (16/12/2026):** foco en **estabilización / mejoramiento de suelos**
+  (reúso del suelo propio vs. cantera y las tres situaciones). Otros tipos de pavimento
+  (rígido AASHTO 93, flexible, adoquinado y comparativa) quedan para una fase posterior.
 - **Caso:** Proyecto A (CA-893 anonimizado), camino vecinal rural, sierra norte.
-- **Estado al 15/12/2026:** repo revisado y alineado con las rutas reales de las clases
-  (ver §6); `requirements.txt` y `pyproject.toml` ya incluyen lo necesario para tests y
-  lectura de PDF; `.gitignore` cubre `*.egg-info/`. Sigue **sin código `.py`**: el código
-  lo escribe Marlon empezando por la Fase 0 de `GUIA_PASO_A_PASO.md`.
+- **Estado al 16/12/2026:** docs, contrato y golden actualizados al foco v1; el JSON
+  dorado ya incluye `canteras[]` (3 muestras de la cantera Sinchao, Tabla 03 de la
+  memoria pág. 8). Fase 0 completada (commits `277ebaa` y `0743f15`); sigue **sin
+  código `.py`**: el código lo escribe Marlon desde la Fase 1.0 de `GUIA_PASO_A_PASO.md`.
 
 ---
 
 ## 1. Qué es el sistema (resumen)
 
-Sistema de apoyo al diseño de pavimentos con validación humana. Recibe el
-pedido del prospector + estudio de suelos + estudio de tráfico; extrae y valida
-datos con procedencia; detecta si la solución pasa a mixta (algún CBR95 < 6 %);
-prepara el cálculo con la herramienta correcta (WinDepav, AASHTO 93, OptiPave);
-compara alternativas (incluido asfalto); redacta memoria y presupuesto; y deja
-memoria reutilizable por zona, tipo de suelo y solución.
+Sistema de apoyo al diseño de pavimentos con validación humana. En la **v1** se
+enfoca en **estabilización / mejoramiento de suelos**: recibe el pedido del
+prospector + `estudio_suelos` + `estudio_trafico` (+ `estudio_canteras`, tercer
+documento condicional); extrae en dos pasadas (locator barato → índice validado →
+extractor fuerte sobre páginas recortadas) y valida el contenido con procedencia;
+aplica reglas deterministas:
+
+- CBR95 ≥ 6 % → calicata apta (suelo propio sirve).
+- CBR95 < 6 % → requiere mejoramiento; evalúa reúso con suelo propio
+  (`ip < 20`, `pasa_200 < 35`, clasificación AASHTO) → **mejorable con suelo
+  propio** o **requiere cantera**.
+- Tres situaciones: (1) mejorable con suelo propio; (2) requiere cantera y hay
+  datos de cantera que cumple; (3) requiere cantera y no hay datos → alerta al
+  especialista + solicitud de `estudio_canteras` al prospector.
+- Prepara el cálculo de estabilización con WinDepav (modo manual), redacta
+  memoria/presupuesto y deja memoria reutilizable. Otros pavimentos y la
+  comparativa quedan para la fase posterior.
 
 - **Prospector:** define la solución que quiere la entidad; envía los estudios.
 - **Gate G1 — Analista de ingeniería:** valida los datos extraídos.
@@ -87,24 +101,42 @@ de archivos reportado FAT32) y `D:` es disco local NTFS.
 ## 3. Datos verificados del Proyecto A (snapshot)
 
 - **Suelos:** 17 muestras de subrasante con datos (de 51 calicatas declaradas);
-  CBR95 entre 5.73 % y 19.79 %. Solo **C-03 (5.73)** y **C-05 (5.93)** bajan de
-  6 % → disparan mejoramiento/solución mixta (2 % cemento, CBR asumido 10 %,
-  a confirmar con laboratorio). Ambas traen alerta de cemento: IP y pasa #200
-  fuera del criterio AASHTO (IP 5–20, pasa #200 ≤ 35 %).
+  CBR95 entre 5.73 % y 19.79 %. **15 aptas** (CBR95 ≥ 6 %). **C-03 (5.73)** y
+  **C-05 (5.93)** requieren mejoramiento y **no cumplen reúso con suelo propio**:
+  C-03 tiene IP 23.22 (≥ 20), pasa 200 69.2 (≥ 35) y AASHTO A-6(7); C-05 tiene
+  IP 20.23 (≥ 20), pasa 200 32.92 (cumple) y AASHTO A-2-4(0) → ambas **requieren
+  cantera**.
 - **Tráfico:** 373,823 EE en 10 años (estación crítica), calculados para
   flexible/semirrígido; para concreto se recalculan.
-- **Diseño de referencia:** 20 cm de base estabilizada al 3.5 % MH; daños
-  WinDepav 0.092 (fatiga) y 0.060 (compresión), ambos ≤ 1.
+- **Cantera Sinchao:** Tabla 03 de la memoria de cálculo (pág. 8, imagen), 3
+  muestras C-01/C-02/C-03: LL 29.02/28.87/29.12; IP 6.16/5.87/6.20 (todas < 20);
+  pasa 200 7.48/9.26/8.21 (todas < 35); AASHTO A-1-b(0); MDS 2.150/2.150/2.160
+  g/cm³; OCH 6.50/6.50/6.54 %; CBR95 44.00/47.02/40.40 %; SUCS no aparece en la
+  tabla (`null`). **Cumple** los criterios de reúso. El **informe formal de
+  cantera no está en `caso_01`** (el prospector lo pasó por otro medio; solo está
+  el resumen de la memoria) → observación/solicitud al prospector. Escenario
+  técnico del Proyecto A: `requiere_cantera_en_estudio` (situación 2) con esa
+  salvedad documental.
+- **Diseño de referencia:** 20 cm de base estabilizada al 3.5 % MH con 100 % de
+  material de cantera Sinchao; daños WinDepav 0.092 (fatiga) y 0.060
+  (compresión), ambos ≤ 1. La memoria legada también menciona mejoramiento de
+  20 cm con 2 % MH en las zonas de C-03 y C-05 (a confirmar con el especialista
+  si usó suelo propio como excepción o material de cantera).
 - **6 discrepancias conocidas** que el validador debe detectar: «treinta y dos
   (51)» calicatas; texto de otro proyecto (reservorio) en el estudio de suelos;
   17 muestras resumidas vs 51 declaradas; dos hojas APU de otros proyectos
   (15 cm y 17 cm, cemento GU, aditivo líquido, motoniveladora); capturas
   WinDepav con E de subrasante 633 vs 857.6 kg/cm² (corridas distintas).
 - Detalle completo: anexos A–D de `Contexto_caso_AADP.pdf` en `G:` y el JSON
-  procesado en `D:` (`data/processed/proyecto_a.json`).
+  procesado en `D:` (`data/processed/proyecto_a.json`, ahora con bloque `canteras`).
 
 ## 4. Acuerdo de trabajo (humano – IA)
 
+- **Modo paso a paso (16/12/2026):** Marlon marca la ruta de cada paso; el
+  asistente garantiza que cada paso use como referencia la sesión/clase que
+  corresponde (carpeta y material de `$CLASES`, ver §6), recomienda según lo
+  visto en clase y mantiene guía, docs y contrato. No adelanta fases ni escribe
+  `.py`.
 - **Marlon escribe el código.** El asistente no crea archivos `.py` salvo
   pedido expreso; guía con el paso a paso, propone contratos y revisa lo que
   Marlon avance.
@@ -117,25 +149,28 @@ de archivos reportado FAT32) y `D:` es disco local NTFS.
 
 ## 5. Siguiente paso
 
-Sigue `GUIA_PASO_A_PASO.md` en orden: **Fase 0** (setup) → **Fase 1.0** (diseño de
-extracción: inventario, contrato, salida dorada, ADR) → **Fase 1.1–1.2** (modelos y
-loader). Resumen de la Fase 0 (el detalle y los “qué debes ver” están en la guía):
+**Fase 0 completada** (commits `277ebaa` y `0743f15`). Los docs se actualizaron
+al foco v1 (estabilización de suelos) y el JSON dorado incorpora `canteras[]` y
+`documentos.estudio_canteras`. Primero commitea esta actualización (revisa
+`git status --short`; deben aparecer solo docs/JSON, nunca `.env` ni `.venv/`):
 
 ```powershell
 cd D:\utec_agentes_ia\aadp
-git init
-C:\Users\user\AppData\Local\Programs\Python\Python312\python.exe -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m pip install -e .
-Copy-Item .env.example .env      # y pega tu API key dentro de .env
-git check-ignore -v .env         # debe responder .gitignore:2:.env
-python -c "import json; d=json.load(open('data/processed/proyecto_a.json', encoding='utf-8')); print(len(d['calicatas']), d['calicatas'][0]['calicata'], d['calicatas'][0]['cbr_95'])"
+git add CONTEXTO_GENERAL.md README.md GUIA_PASO_A_PASO.md docs data/processed/proyecto_a.json
+git commit -m "Docs: foco v1 estabilizacion de suelos, canteras y extraccion en dos pasadas"
+git status --short
 ```
 
-Debe imprimir `17 C-03 5.73`. Luego el primer commit es el paso 0.5 de la guía.
-Después sigue el orden de `docs/03_roadmap_curso.md` (F1 dominio → F2 agentes
-01–02 → F3 agentes 03–05 con insumos reales → F4 colaboración S11).
+**Ruta actual marcada por Marlon (16/12/2026):** ejecutar primero el **Paso 1.7.A**
+(índice de páginas con el modelo barato `gemini-3.5-flash-lite` sobre `estudio_suelos` y
+`estudio_trafico`, más `estudio_canteras` si existe; el script arma el `indice_v1` en
+`data/raw/indice_proyecto_a.json`, `scripts/00b_validar_indice.py` hace el chequeo
+estructural mínimo y G1 lo revisa; si Marlon dice “sí”, se promueve a
+`data/processed/indice_proyecto_a.json`) y después el **Paso 1.7.B** (extracción de los
+rangos seleccionados con el modelo fuerte). El prompt del locator es
+`config/prompts/locator_indice.md`; el detalle con referencias de clase está en
+`GUIA_PASO_A_PASO.md` (Fase 1.7.A y 1.7.B). El núcleo 1.1–1.6, la Fase 1.0 y los agentes se
+retoman cuando Marlon marque la ruta; el orden general está en `docs/03_roadmap_curso.md`.
 
 ## 6. Rutas de las clases (material local)
 
