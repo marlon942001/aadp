@@ -12,17 +12,22 @@
 
 - TODO: documentos registrados (suelos, tráfico y canteras si existen).
 - TODO: calicatas revisadas (n/N) y canteras revisadas (n/N).
+- TODO: ESAL de diseño, su origen (estudio o calculado) y la diferencia con el recálculo.
 - TODO: observaciones, discrepancias, escenario de estabilización y decisión actual.
+
+Son variables de la plantilla (S9): se escriben como `{documentos}`, `{avance_calicatas}`, etc.
 
 ## Tools permitidas
 
 - TODO: registro de documentos
 - TODO: revisión de calicatas (individual y total)
 - TODO: revisión/evaluación de canteras (si existen)
-- TODO: determinación del escenario (suelo propio / cantera en estudio / cantera sin datos)
+- TODO: determinación del escenario (suelo propio / capa de rodadura existente / cantera en estudio / cantera sin datos)
+- TODO: contraste del ESAL
 - TODO: detección de discrepancias
 - TODO: decisión del siguiente paso
 - TODO: resumen del expediente
+- TODO: escritura de `expediente.json` (entrega al agente diseñador, S11)
 
 ## Orden obligatorio
 
@@ -37,6 +42,7 @@
 
 ## Salida esperada (Proyecto A)
 
-- TODO: documentos, observaciones, discrepancias, escenario (`requiere_cantera_en_estudio`)
-  y decisión (`resolver_discrepancias`), incluida la observación de solicitar el informe
-  formal de cantera Sinchao (no adjunto en `caso_01`).
+- TODO: documentos, observaciones, 3 discrepancias de estudios, escenario `requiere_cantera_en_estudio`,
+  ESAL 373,823 (origen: estudio) y decisión `resolver_discrepancias`.
+- TODO: observaciones del estudio de canteras: la conclusión (pág. 13) no cuadra con las tablas
+  (págs. 9–11) y la memoria usa solo una de las tres canteras.

@@ -1,37 +1,31 @@
-# 03 — Roadmap del curso (v1 · foco estabilización de suelos)
+# 03 — Roadmap
 
-El proyecto se construye por fases durante todo el curso. La S10 no es la
-entrega final: es el corte en que el núcleo ya tiene agentes reflexivos.
+Fases del proyecto y sus dependencias. La numeración coincide con las fases de
+`GUIA_PASO_A_PASO.md`; el estado y el orden de trabajo, con `CONTEXTO_GENERAL.md`.
 
-**Decisión de alcance (16/12/2026):** la v1 resuelve primero todas las
-casuísticas de **estabilización / mejoramiento de suelos** (reúso del suelo
-propio vs cantera y las tres situaciones). Los demás tipos de pavimento se
-agregan después, cuando la base de suelos esté sólida.
+| Fase | Objetivo | Depende de | Clase | Evidencia |
+|---|---|---|---|---|
+| 0 Entorno | Repo, `.venv`, `.env` ignorado y primer commit | — | S8 | Hecho |
+| 1.0 Diseño de la extracción | Contrato de datos y golden del Proyecto A | — | S4, S5, S9 | Hecho (falta ADR) |
+| 1 Núcleo determinista (1.1–1.6) | Modelos, loader, reglas, ESAL, discrepancias y tests | 1.0 | S5, S7 | `pytest` en verde sin API |
+| 1.7 Extracción (1.7.0–1.7.C) | Verificación de entradas, índice, extracción y Tabla 01 | 1.0; 1.1–1.2 para 1.7.B | S4–S7, S9 | Manifiesto, índice y tabla en `docs/runs/` |
+| 2 Agente 01 · Simple reflex | Clasificador de calicata y reúso | 1 | S6, S10 | Corridas en `docs/runs/` |
+| 3 Agente 02 · Model-based | Validador del expediente | 1, 2 | S9, S10 | Corridas y `expediente.json` en `docs/runs/` |
+| 4 Memoria completa | Corto y largo plazo, dreaming | 3 | S9 | Comparación de estrategias, lecciones y ADR |
+| 5 Agente 03 · Goal-based | Diseñador de estabilización con WinDepav | 2, 3 y corridas de WinDepav | S6, S10 | `reporte_diseno.md` |
+| 5B Paquete de entrega | Memoria de cálculo (PDF) y presupuesto (Excel) | 5 + plantillas y precios vigentes | S5, S7, S8 | Paquete del Proyecto A comparado con la referencia |
+| 6 Agente 04 · Utility-based | Comparador suelo propio vs. cantera | 5 + costos | S10 | Comparativa en `docs/runs/` |
+| 7 Agente 05 · Learning | Aprende de las correcciones de G2 | 3, 4 y correcciones | S9, S10 | Store episódico y demo |
+| 8 Evaluación | Golden set y métricas | 1–3 | S4, S9 | `docs/runs/eval_*.md` |
+| 9 Colaboración | Validador → diseñador por archivos; A2A como extensión | 2 (documento); 5 (demo) | S11 | Documento + demo |
+| v2 · Ingesta desde la fuente | El modelo recibe todo, clasifica y extrae; valida solo el jefe | v1 completa y metas de exactitud | S7, S10 | Manifiesto automático igual al del analista en A, B y C |
+| Fase posterior · Otros pavimentos | Rígido, flexible, adoquinado, optimizado, mixta y comparativa | v1 completa | S10, S11 | Módulos + casos resueltos |
 
-| Fase | Objetivo | Evidencia |
-|---|---|---|
-| F0 — Fundaciones | Repo en `D:`, visión, arquitectura, contrato de datos, entorno | Esta carpeta madre |
-| F1 — Núcleo determinista | Diseño de extracción (contrato, salida dorada, ADR) + modelos, loader, reglas CBR / reúso / cantera / escenarios, detector de discrepancias | Docs de diseño + `pytest` verde, sin API |
-| F2 — Agentes 01–02 | Simple reflex (calicatas: apta / requiere mejoramiento / cantera) y model-based (expediente con escenario y decisión) con Gemini | `scripts/` + salidas en `docs/runs/` |
-| F3 — Agentes 03–05 | Goal-based (diseño de estabilización con WinDepav), utility-based (suelo propio vs cantera) y learning (correcciones del especialista) con insumos reales | Scripts + evidencia |
-| F4 — Colaboración (S11) | Solución mixta como colaboración entre módulos (mejoramiento ↔ pavimento); esquema por archivos y posible A2A | Documento + demo |
-| F5 — Producto | Persistencia, memoria por capas, evals continuas, interfaz mínima | MVP usable |
-| F6 — Otros pavimentos (posterior) | Rígido AASHTO 93, flexible, adoquinado y comparativa, sobre el mismo contrato | Módulos + casos resueltos |
+**Corte académico mínimo:** Fases 1 + 2 + documento de la Fase 9. No necesita 1.7, porque los
+agentes leen el golden `data/processed/proyecto_a.json`.
 
-## Primer corte (orden de trabajo para Marlon)
+**Primer uso laboral:** Fases 1 + 1.7 sobre los Proyectos A, B y C, con la Tabla 01 y las
+observaciones revisadas en G1.
 
-1. Fase 0: `git init`, `.venv`, dependencias, `.env` local y commits base (ver `GUIA_PASO_A_PASO.md`).
-2. Fase 1.0 (diseño, sin código): `docs/inventario_fuentes.md`, contrato JSON congelado (con `canteras[]`), salida dorada declarada y ADR del método de extracción (dos pasadas).
-3. `__init__.py` de los paquetes y modelos de dominio en `src/aadp/domain/models.py` (incluye `Cantera`).
-4. Loader en `src/aadp/io/loader.py` sobre `data/processed/proyecto_a.json` (valida calicatas, tráfico y canteras).
-5. Reglas en `src/aadp/domain/rules.py` (CBR, reúso, cantera, escenario, decisión) y discrepancias en `src/aadp/domain/discrepancies.py`.
-6. Tests del núcleo en `tests/`: 15 aptas; C-03 y C-05 requieren mejoramiento y no cumplen reúso → requieren cantera; cantera Sinchao (3 muestras) apta; escenario `requiere_cantera_en_estudio` (con salvedad documental); 6 discrepancias; decisión `resolver_discrepancias`; casos sintéticos de las 3 situaciones.
-7. Recién después: extractor contra el loader (1.7), estado, tools, prompts y agentes 01–02.
-
-## Insumos que faltan o quedan pendientes
-
-- **Informe formal de cantera Sinchao** (el prospector lo pasó por otro medio; no está en `caso_01`). La Tabla 03 de la memoria (pág. 8) da el resumen; si llega el informe, se registra como `estudio_canteras` con su archivo, páginas y procedencia.
-- Corridas CSV de WinDepav con varios espesores, o confirmación de export (para el agente 03).
-- Fuente de costo por m², mantenimiento y vida útil para suelo propio vs cantera (o autorización de supuestos marcados) (para el agente 04).
-- Diseños históricos y correcciones reales del jefe para el agente learning (o correcciones simuladas marcadas como tales).
-- Para F6 (otros pavimentos): Excel con macros (convencional, adoquinado, asfalto) para replicar AASHTO 93 y casos resueltos por tipo.
+**v1 completa:** Fases 1 + 1.7 + 2 + 3 + 5 + 5B, es decir, núcleo, extracción, validador,
+diseñador con WinDepav, y memoria y presupuesto aprobados en G2.

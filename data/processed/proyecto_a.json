@@ -1,8 +1,9 @@
 {
   "proyecto": "Proyecto A",
+  "caso_id": "caso_01",
   "descripcion": "Camino vecinal rural en la sierra norte del Perú, ~210,000 m². Caso CA-893 anonimizado.",
   "solucion_pedida": "mejoramiento",
-  "origen_datos": "Anexos A-D de Contexto_caso_AADP.pdf (transcripción de la memoria de cálculo y del estudio de tráfico); canteras: Tabla 03 de la memoria de cálculo (pág. 8).",
+  "origen_datos": "Calicatas: estudio_suelos (input), Cuadros de clasificacion pag. 13-16 y CBR/Proctor pag. 42-43 (tabla de 17 = interseccion de ambas; ver docs/casos/caso_01_ancla.md); la Tabla 01 de la memoria se usa como referencia de formato/salida. Trafico: estudio_trafico (input). Canteras: estudio_canteras (input, pag. 9-12 tablas y 13-14 conclusiones), contrastado con la Tabla 03 de la memoria (pag. 8, solo Sinchao).",
   "documentos": {
     "estudio_suelos": {
       "archivo": "INFORME DE SUELOS-samana ok.pdf",
@@ -23,11 +24,18 @@
       "nota": "Para concreto se deben recalcular los ejes equivalentes con otros factores."
     },
     "estudio_canteras": {
-      "archivo": null,
-      "adjunto": false,
-      "cantera": "Sinchao",
-      "fuente_resumen": "memoria_calculo, página 8, Tabla 03 «Características Material Cantera Sinchao»",
-      "nota": "El informe formal de cantera no está en caso_01 (el prospector lo pasó por otro medio). Los datos de canteras provienen de la tabla resumen en imagen de la memoria (OCR, pendiente de verificación visual en G1); solicitar el informe formal al prospector."
+      "origen": "documento_aparte",
+      "archivo": "dCANTERAS PARA SUBBASE Y BASE SEMENTERIO LA SAMNA.pdf",
+      "paginas": 18,
+      "adjunto": true,
+      "canteras_estudiadas": [
+        "Sinchao",
+        "La Samaná",
+        "Castorcancha"
+      ],
+      "fuente_datos": "estudio_canteras, paginas 9-12 (caracterizacion por cantera) y 13-14 (conclusiones)",
+      "seleccion_memoria": "Sinchao",
+      "nota": "Informe formal de canteras recibido como input. Caracteriza 3 canteras x 3 muestras (Sinchao, La Samana y Castorcancha) con granulometria, LL/IP, AASHTO, Proctor, CBR 100% y 95%, sales, cloruros/sulfatos, equivalente de arena; no trae columna SUCS. La Tabla 03 de la memoria (pag. 8) coincide con las muestras C-1..C-3 de Sinchao y solo usa esa cantera. Inconsistencias del estudio: las conclusiones (pag. 13) citan CBR 100% como CBR de requisito (40% min) y en La Samana dan 27.64/27.60, que no coinciden con la tabla de la pag. 10 (CBR 95% 41.89/41.90/42.02; 100% 65.29/66.08/67.62); hay erratas de nombre (LA SAMANA / PLA SAMNA / CASTORCANCHA / SEMENTERIO LA SAMNA). El golden toma los valores de las tablas, no de las conclusiones."
     },
     "memoria_calculo": {
       "archivo": "MC Estabilización - CA-893 v.pdf",
@@ -38,7 +46,8 @@
       "equipo": "recicladora",
       "aditivo": null,
       "cbr_diseno": 8.13,
-      "nota": "Diseño teórico: la dosificación final se confirma con ensayos de laboratorio."
+      "nota": "Diseno teorico: la dosificacion final se confirma con ensayos de laboratorio. Tabla 03 (pag. 8) resume solo Sinchao; el estudio de canteras del input es la fuente primaria y confirma esos valores.",
+      "cantera_memoria": "Sinchao"
     },
     "presupuesto": {
       "archivo": "Presupuesto_BTC_-_Con_Recicladora - CA-893.xlsx",
@@ -69,6 +78,7 @@
   "calicatas": [
     {
       "calicata": "C-03",
+      "capa": "subrasante",
       "ll": 38.0,
       "ip": 23.22,
       "pasa_200": 69.2,
@@ -77,10 +87,39 @@
       "mds": 1.59,
       "och": 17.4,
       "cbr_95": 5.73,
-      "provenance": {"documento": "estudio_suelos", "pagina": 7, "metodo": "ocr", "confianza": 0.94, "coincide_certificado": null}
+      "provenance": {
+        "documento": "estudio_suelos",
+        "pagina": 13,
+        "metodo": "texto",
+        "confianza": 0.98,
+        "fuentes": [
+          {
+            "campos": [
+              "ll",
+              "ip",
+              "pasa_200",
+              "sucs",
+              "aashto"
+            ],
+            "pagina": 13,
+            "metodo": "texto"
+          },
+          {
+            "campos": [
+              "mds",
+              "och",
+              "cbr_95"
+            ],
+            "pagina": 42,
+            "metodo": "texto"
+          }
+        ],
+        "coincide_certificado": null
+      }
     },
     {
       "calicata": "C-05",
+      "capa": "subrasante",
       "ll": 30.96,
       "ip": 20.23,
       "pasa_200": 32.92,
@@ -89,10 +128,39 @@
       "mds": 1.65,
       "och": 16.0,
       "cbr_95": 5.93,
-      "provenance": {"documento": "estudio_suelos", "pagina": 7, "metodo": "ocr", "confianza": 0.94, "coincide_certificado": null}
+      "provenance": {
+        "documento": "estudio_suelos",
+        "pagina": 13,
+        "metodo": "texto",
+        "confianza": 0.98,
+        "fuentes": [
+          {
+            "campos": [
+              "ll",
+              "ip",
+              "pasa_200",
+              "sucs",
+              "aashto"
+            ],
+            "pagina": 13,
+            "metodo": "texto"
+          },
+          {
+            "campos": [
+              "mds",
+              "och",
+              "cbr_95"
+            ],
+            "pagina": 42,
+            "metodo": "texto"
+          }
+        ],
+        "coincide_certificado": null
+      }
     },
     {
       "calicata": "C-07",
+      "capa": "subrasante",
       "ll": 25.17,
       "ip": 18.5,
       "pasa_200": 35.45,
@@ -101,10 +169,39 @@
       "mds": 1.68,
       "och": 15.0,
       "cbr_95": 6.05,
-      "provenance": {"documento": "estudio_suelos", "pagina": 7, "metodo": "ocr", "confianza": 0.93, "coincide_certificado": null}
+      "provenance": {
+        "documento": "estudio_suelos",
+        "pagina": 14,
+        "metodo": "texto",
+        "confianza": 0.98,
+        "fuentes": [
+          {
+            "campos": [
+              "ll",
+              "ip",
+              "pasa_200",
+              "sucs",
+              "aashto"
+            ],
+            "pagina": 14,
+            "metodo": "texto"
+          },
+          {
+            "campos": [
+              "mds",
+              "och",
+              "cbr_95"
+            ],
+            "pagina": 42,
+            "metodo": "texto"
+          }
+        ],
+        "coincide_certificado": null
+      }
     },
     {
       "calicata": "C-19",
+      "capa": "subrasante",
       "ll": 35.19,
       "ip": 23.15,
       "pasa_200": 49.0,
@@ -113,10 +210,39 @@
       "mds": 1.63,
       "och": 14.65,
       "cbr_95": 6.14,
-      "provenance": {"documento": "estudio_suelos", "pagina": 7, "metodo": "ocr", "confianza": 0.93, "coincide_certificado": null}
+      "provenance": {
+        "documento": "estudio_suelos",
+        "pagina": 14,
+        "metodo": "texto",
+        "confianza": 0.98,
+        "fuentes": [
+          {
+            "campos": [
+              "ll",
+              "ip",
+              "pasa_200",
+              "sucs",
+              "aashto"
+            ],
+            "pagina": 14,
+            "metodo": "texto"
+          },
+          {
+            "campos": [
+              "mds",
+              "och",
+              "cbr_95"
+            ],
+            "pagina": 42,
+            "metodo": "texto"
+          }
+        ],
+        "coincide_certificado": null
+      }
     },
     {
       "calicata": "C-21",
+      "capa": "subrasante",
       "ll": 33.79,
       "ip": 26.18,
       "pasa_200": 55.8,
@@ -125,10 +251,39 @@
       "mds": 1.7,
       "och": 12.4,
       "cbr_95": 6.2,
-      "provenance": {"documento": "estudio_suelos", "pagina": 7, "metodo": "ocr", "confianza": 0.93, "coincide_certificado": null}
+      "provenance": {
+        "documento": "estudio_suelos",
+        "pagina": 14,
+        "metodo": "texto",
+        "confianza": 0.98,
+        "fuentes": [
+          {
+            "campos": [
+              "ll",
+              "ip",
+              "pasa_200",
+              "sucs",
+              "aashto"
+            ],
+            "pagina": 14,
+            "metodo": "texto"
+          },
+          {
+            "campos": [
+              "mds",
+              "och",
+              "cbr_95"
+            ],
+            "pagina": 42,
+            "metodo": "texto"
+          }
+        ],
+        "coincide_certificado": null
+      }
     },
     {
       "calicata": "C-23",
+      "capa": "subrasante",
       "ll": 35.06,
       "ip": 26.92,
       "pasa_200": 55.6,
@@ -137,10 +292,39 @@
       "mds": 1.56,
       "och": 14.8,
       "cbr_95": 6.02,
-      "provenance": {"documento": "estudio_suelos", "pagina": 7, "metodo": "ocr", "confianza": 0.92, "coincide_certificado": null}
+      "provenance": {
+        "documento": "estudio_suelos",
+        "pagina": 14,
+        "metodo": "texto",
+        "confianza": 0.98,
+        "fuentes": [
+          {
+            "campos": [
+              "ll",
+              "ip",
+              "pasa_200",
+              "sucs",
+              "aashto"
+            ],
+            "pagina": 14,
+            "metodo": "texto"
+          },
+          {
+            "campos": [
+              "mds",
+              "och",
+              "cbr_95"
+            ],
+            "pagina": 42,
+            "metodo": "texto"
+          }
+        ],
+        "coincide_certificado": null
+      }
     },
     {
       "calicata": "C-25",
+      "capa": "subrasante",
       "ll": 26.0,
       "ip": 21.78,
       "pasa_200": 61.85,
@@ -149,10 +333,39 @@
       "mds": 1.77,
       "och": 12.1,
       "cbr_95": 6.73,
-      "provenance": {"documento": "estudio_suelos", "pagina": 7, "metodo": "ocr", "confianza": 0.92, "coincide_certificado": null}
+      "provenance": {
+        "documento": "estudio_suelos",
+        "pagina": 15,
+        "metodo": "texto",
+        "confianza": 0.98,
+        "fuentes": [
+          {
+            "campos": [
+              "ll",
+              "ip",
+              "pasa_200",
+              "sucs",
+              "aashto"
+            ],
+            "pagina": 15,
+            "metodo": "texto"
+          },
+          {
+            "campos": [
+              "mds",
+              "och",
+              "cbr_95"
+            ],
+            "pagina": 42,
+            "metodo": "texto"
+          }
+        ],
+        "coincide_certificado": null
+      }
     },
     {
       "calicata": "C-27",
+      "capa": "subrasante",
       "ll": 37.96,
       "ip": 29.99,
       "pasa_200": 40.0,
@@ -161,10 +374,39 @@
       "mds": 1.74,
       "och": 12.4,
       "cbr_95": 6.25,
-      "provenance": {"documento": "estudio_suelos", "pagina": 7, "metodo": "ocr", "confianza": 0.92, "coincide_certificado": null}
+      "provenance": {
+        "documento": "estudio_suelos",
+        "pagina": 15,
+        "metodo": "texto",
+        "confianza": 0.98,
+        "fuentes": [
+          {
+            "campos": [
+              "ll",
+              "ip",
+              "pasa_200",
+              "sucs",
+              "aashto"
+            ],
+            "pagina": 15,
+            "metodo": "texto"
+          },
+          {
+            "campos": [
+              "mds",
+              "och",
+              "cbr_95"
+            ],
+            "pagina": 42,
+            "metodo": "texto"
+          }
+        ],
+        "coincide_certificado": null
+      }
     },
     {
       "calicata": "C-29",
+      "capa": "subrasante",
       "ll": 37.36,
       "ip": 26.41,
       "pasa_200": 31.73,
@@ -173,10 +415,39 @@
       "mds": 1.71,
       "och": 13.3,
       "cbr_95": 6.16,
-      "provenance": {"documento": "estudio_suelos", "pagina": 7, "metodo": "ocr", "confianza": 0.92, "coincide_certificado": null}
+      "provenance": {
+        "documento": "estudio_suelos",
+        "pagina": 15,
+        "metodo": "texto",
+        "confianza": 0.98,
+        "fuentes": [
+          {
+            "campos": [
+              "ll",
+              "ip",
+              "pasa_200",
+              "sucs",
+              "aashto"
+            ],
+            "pagina": 15,
+            "metodo": "texto"
+          },
+          {
+            "campos": [
+              "mds",
+              "och",
+              "cbr_95"
+            ],
+            "pagina": 42,
+            "metodo": "texto"
+          }
+        ],
+        "coincide_certificado": null
+      }
     },
     {
       "calicata": "C-34",
+      "capa": "subrasante",
       "ll": 28.54,
       "ip": 20.14,
       "pasa_200": 24.8,
@@ -185,10 +456,39 @@
       "mds": 2.06,
       "och": 7.2,
       "cbr_95": 19.79,
-      "provenance": {"documento": "estudio_suelos", "pagina": 8, "metodo": "ocr", "confianza": 0.95, "coincide_certificado": null}
+      "provenance": {
+        "documento": "estudio_suelos",
+        "pagina": 15,
+        "metodo": "texto",
+        "confianza": 0.98,
+        "fuentes": [
+          {
+            "campos": [
+              "ll",
+              "ip",
+              "pasa_200",
+              "sucs",
+              "aashto"
+            ],
+            "pagina": 15,
+            "metodo": "texto"
+          },
+          {
+            "campos": [
+              "mds",
+              "och",
+              "cbr_95"
+            ],
+            "pagina": 42,
+            "metodo": "texto"
+          }
+        ],
+        "coincide_certificado": null
+      }
     },
     {
       "calicata": "C-37",
+      "capa": "subrasante",
       "ll": 37.36,
       "ip": 26.41,
       "pasa_200": 22.29,
@@ -197,10 +497,39 @@
       "mds": 1.68,
       "och": 15.2,
       "cbr_95": 6.05,
-      "provenance": {"documento": "estudio_suelos", "pagina": 8, "metodo": "ocr", "confianza": 0.93, "coincide_certificado": null}
+      "provenance": {
+        "documento": "estudio_suelos",
+        "pagina": 15,
+        "metodo": "texto",
+        "confianza": 0.98,
+        "fuentes": [
+          {
+            "campos": [
+              "ll",
+              "ip",
+              "pasa_200",
+              "sucs",
+              "aashto"
+            ],
+            "pagina": 15,
+            "metodo": "texto"
+          },
+          {
+            "campos": [
+              "mds",
+              "och",
+              "cbr_95"
+            ],
+            "pagina": 42,
+            "metodo": "texto"
+          }
+        ],
+        "coincide_certificado": null
+      }
     },
     {
       "calicata": "C-39",
+      "capa": "subrasante",
       "ll": 45.5,
       "ip": 32.18,
       "pasa_200": 35.3,
@@ -209,10 +538,39 @@
       "mds": 1.7,
       "och": 15.0,
       "cbr_95": 6.23,
-      "provenance": {"documento": "estudio_suelos", "pagina": 8, "metodo": "ocr", "confianza": 0.93, "coincide_certificado": null}
+      "provenance": {
+        "documento": "estudio_suelos",
+        "pagina": 15,
+        "metodo": "texto",
+        "confianza": 0.98,
+        "fuentes": [
+          {
+            "campos": [
+              "ll",
+              "ip",
+              "pasa_200",
+              "sucs",
+              "aashto"
+            ],
+            "pagina": 15,
+            "metodo": "texto"
+          },
+          {
+            "campos": [
+              "mds",
+              "och",
+              "cbr_95"
+            ],
+            "pagina": 42,
+            "metodo": "texto"
+          }
+        ],
+        "coincide_certificado": null
+      }
     },
     {
       "calicata": "C-41",
+      "capa": "subrasante",
       "ll": 22.86,
       "ip": 16.06,
       "pasa_200": 22.45,
@@ -221,10 +579,39 @@
       "mds": 1.72,
       "och": 10.0,
       "cbr_95": 11.69,
-      "provenance": {"documento": "estudio_suelos", "pagina": 8, "metodo": "ocr", "confianza": 0.94, "coincide_certificado": null}
+      "provenance": {
+        "documento": "estudio_suelos",
+        "pagina": 15,
+        "metodo": "texto",
+        "confianza": 0.98,
+        "fuentes": [
+          {
+            "campos": [
+              "ll",
+              "ip",
+              "pasa_200",
+              "sucs",
+              "aashto"
+            ],
+            "pagina": 15,
+            "metodo": "texto"
+          },
+          {
+            "campos": [
+              "mds",
+              "och",
+              "cbr_95"
+            ],
+            "pagina": 42,
+            "metodo": "texto"
+          }
+        ],
+        "coincide_certificado": null
+      }
     },
     {
       "calicata": "C-43",
+      "capa": "subrasante",
       "ll": 21.17,
       "ip": 15.05,
       "pasa_200": 54.6,
@@ -233,10 +620,39 @@
       "mds": 1.9,
       "och": 12.4,
       "cbr_95": 8.09,
-      "provenance": {"documento": "estudio_suelos", "pagina": 8, "metodo": "ocr", "confianza": 0.94, "coincide_certificado": null}
+      "provenance": {
+        "documento": "estudio_suelos",
+        "pagina": 16,
+        "metodo": "texto",
+        "confianza": 0.98,
+        "fuentes": [
+          {
+            "campos": [
+              "ll",
+              "ip",
+              "pasa_200",
+              "sucs",
+              "aashto"
+            ],
+            "pagina": 16,
+            "metodo": "texto"
+          },
+          {
+            "campos": [
+              "mds",
+              "och",
+              "cbr_95"
+            ],
+            "pagina": 42,
+            "metodo": "texto"
+          }
+        ],
+        "coincide_certificado": null
+      }
     },
     {
       "calicata": "C-45",
+      "capa": "subrasante",
       "ll": 26.88,
       "ip": 15.25,
       "pasa_200": 30.5,
@@ -245,10 +661,39 @@
       "mds": 1.72,
       "och": 14.3,
       "cbr_95": 8.7,
-      "provenance": {"documento": "estudio_suelos", "pagina": 8, "metodo": "ocr", "confianza": 0.94, "coincide_certificado": null}
+      "provenance": {
+        "documento": "estudio_suelos",
+        "pagina": 16,
+        "metodo": "texto",
+        "confianza": 0.98,
+        "fuentes": [
+          {
+            "campos": [
+              "ll",
+              "ip",
+              "pasa_200",
+              "sucs",
+              "aashto"
+            ],
+            "pagina": 16,
+            "metodo": "texto"
+          },
+          {
+            "campos": [
+              "mds",
+              "och",
+              "cbr_95"
+            ],
+            "pagina": 42,
+            "metodo": "texto"
+          }
+        ],
+        "coincide_certificado": null
+      }
     },
     {
       "calicata": "C-47",
+      "capa": "subrasante",
       "ll": 26.72,
       "ip": 21.29,
       "pasa_200": 63.92,
@@ -257,10 +702,39 @@
       "mds": 1.9,
       "och": 9.5,
       "cbr_95": 7.52,
-      "provenance": {"documento": "estudio_suelos", "pagina": 8, "metodo": "ocr", "confianza": 0.94, "coincide_certificado": null}
+      "provenance": {
+        "documento": "estudio_suelos",
+        "pagina": 16,
+        "metodo": "texto",
+        "confianza": 0.98,
+        "fuentes": [
+          {
+            "campos": [
+              "ll",
+              "ip",
+              "pasa_200",
+              "sucs",
+              "aashto"
+            ],
+            "pagina": 16,
+            "metodo": "texto"
+          },
+          {
+            "campos": [
+              "mds",
+              "och",
+              "cbr_95"
+            ],
+            "pagina": 42,
+            "metodo": "texto"
+          }
+        ],
+        "coincide_certificado": null
+      }
     },
     {
       "calicata": "C-49",
+      "capa": "subrasante",
       "ll": 26.93,
       "ip": 20.79,
       "pasa_200": 58.58,
@@ -269,7 +743,35 @@
       "mds": 1.77,
       "och": 11.0,
       "cbr_95": 6.55,
-      "provenance": {"documento": "estudio_suelos", "pagina": 8, "metodo": "ocr", "confianza": 0.94, "coincide_certificado": null}
+      "provenance": {
+        "documento": "estudio_suelos",
+        "pagina": 16,
+        "metodo": "texto",
+        "confianza": 0.98,
+        "fuentes": [
+          {
+            "campos": [
+              "ll",
+              "ip",
+              "pasa_200",
+              "sucs",
+              "aashto"
+            ],
+            "pagina": 16,
+            "metodo": "texto"
+          },
+          {
+            "campos": [
+              "mds",
+              "och",
+              "cbr_95"
+            ],
+            "pagina": 43,
+            "metodo": "texto"
+          }
+        ],
+        "coincide_certificado": null
+      }
     }
   ],
   "canteras": [
@@ -284,7 +786,14 @@
       "mds": 2.15,
       "och": 6.5,
       "cbr_95": 44.0,
-      "provenance": {"documento": "memoria_calculo", "pagina": 8, "metodo": "ocr", "confianza": 0.85, "coincide_certificado": null}
+      "cbr_100": 66.14,
+      "provenance": {
+        "documento": "estudio_canteras",
+        "pagina": 9,
+        "metodo": "texto",
+        "confianza": 0.97,
+        "coincide_certificado": null
+      }
     },
     {
       "cantera": "Sinchao",
@@ -297,7 +806,14 @@
       "mds": 2.15,
       "och": 6.5,
       "cbr_95": 47.02,
-      "provenance": {"documento": "memoria_calculo", "pagina": 8, "metodo": "ocr", "confianza": 0.85, "coincide_certificado": null}
+      "cbr_100": 66.89,
+      "provenance": {
+        "documento": "estudio_canteras",
+        "pagina": 9,
+        "metodo": "texto",
+        "confianza": 0.97,
+        "coincide_certificado": null
+      }
     },
     {
       "cantera": "Sinchao",
@@ -310,19 +826,188 @@
       "mds": 2.16,
       "och": 6.54,
       "cbr_95": 40.4,
-      "provenance": {"documento": "memoria_calculo", "pagina": 8, "metodo": "ocr", "confianza": 0.85, "coincide_certificado": null}
+      "cbr_100": 65.89,
+      "provenance": {
+        "documento": "estudio_canteras",
+        "pagina": 9,
+        "metodo": "texto",
+        "confianza": 0.97,
+        "coincide_certificado": null
+      }
+    },
+    {
+      "cantera": "La Samaná",
+      "muestra": "C-01",
+      "ll": 26.12,
+      "ip": 5.74,
+      "pasa_200": 20.6,
+      "sucs": null,
+      "aashto": "A-2-4(0)",
+      "mds": 2.17,
+      "och": 6.0,
+      "cbr_95": 41.89,
+      "cbr_100": 65.29,
+      "provenance": {
+        "documento": "estudio_canteras",
+        "pagina": 10,
+        "metodo": "texto",
+        "confianza": 0.97,
+        "coincide_certificado": null
+      }
+    },
+    {
+      "cantera": "La Samaná",
+      "muestra": "C-02",
+      "ll": 32.86,
+      "ip": 6.07,
+      "pasa_200": 17.03,
+      "sucs": null,
+      "aashto": "A-1-b(0)",
+      "mds": 2.16,
+      "och": 6.15,
+      "cbr_95": 41.9,
+      "cbr_100": 66.08,
+      "provenance": {
+        "documento": "estudio_canteras",
+        "pagina": 10,
+        "metodo": "texto",
+        "confianza": 0.97,
+        "coincide_certificado": null
+      }
+    },
+    {
+      "cantera": "La Samaná",
+      "muestra": "C-03",
+      "ll": 32.32,
+      "ip": 5.54,
+      "pasa_200": 16.03,
+      "sucs": null,
+      "aashto": "A-1-b(0)",
+      "mds": 2.17,
+      "och": 6.1,
+      "cbr_95": 42.02,
+      "cbr_100": 67.62,
+      "provenance": {
+        "documento": "estudio_canteras",
+        "pagina": 10,
+        "metodo": "texto",
+        "confianza": 0.97,
+        "coincide_certificado": null
+      }
+    },
+    {
+      "cantera": "Castorcancha",
+      "muestra": "C-01",
+      "ll": 30.48,
+      "ip": 5.18,
+      "pasa_200": 15.23,
+      "sucs": null,
+      "aashto": "A-1-b(0)",
+      "mds": 2.21,
+      "och": 5.7,
+      "cbr_95": 54.94,
+      "cbr_100": 74.26,
+      "provenance": {
+        "documento": "estudio_canteras",
+        "pagina": 11,
+        "metodo": "texto",
+        "confianza": 0.97,
+        "coincide_certificado": null
+      }
+    },
+    {
+      "cantera": "Castorcancha",
+      "muestra": "C-02",
+      "ll": 32.86,
+      "ip": 6.07,
+      "pasa_200": 17.03,
+      "sucs": null,
+      "aashto": "A-1-b(0)",
+      "mds": 2.19,
+      "och": 5.5,
+      "cbr_95": 50.36,
+      "cbr_100": 73.14,
+      "provenance": {
+        "documento": "estudio_canteras",
+        "pagina": 11,
+        "metodo": "texto",
+        "confianza": 0.97,
+        "coincide_certificado": null
+      }
+    },
+    {
+      "cantera": "Castorcancha",
+      "muestra": "C-03",
+      "ll": 32.32,
+      "ip": 5.54,
+      "pasa_200": 16.03,
+      "sucs": null,
+      "aashto": "A-1-b(0)",
+      "mds": 2.21,
+      "och": 5.3,
+      "cbr_95": 49.6,
+      "cbr_100": 73.88,
+      "provenance": {
+        "documento": "estudio_canteras",
+        "pagina": 11,
+        "metodo": "texto",
+        "confianza": 0.97,
+        "coincide_certificado": null
+      }
     }
   ],
   "trafico": {
     "esal": 373823,
     "tipo_calculado": "flexible/semirrígido",
     "detalle": [
-      {"tipo": "Automóvil", "factor_equivalencia": 0.0, "fc": 0.5, "fd": 1.0, "fp": 1.0, "ee": 100},
-      {"tipo": "Station wagon", "factor_equivalencia": 0.0, "fc": 0.5, "fd": 1.0, "fp": 1.0, "ee": 48},
-      {"tipo": "Camioneta (pickup/panel)", "factor_equivalencia": 0.0, "fc": 0.5, "fd": 1.0, "fp": 1.0, "ee": 210},
-      {"tipo": "Combi rural", "factor_equivalencia": 0.1, "fc": 0.5, "fd": 1.0, "fp": 1.0, "ee": 11479},
-      {"tipo": "Camión 2 ejes", "factor_equivalencia": 4.5, "fc": 0.5, "fd": 1.0, "fp": 1.1, "ee": 309229},
-      {"tipo": "Camión 3 ejes", "factor_equivalencia": 3.3, "fc": 0.5, "fd": 1.0, "fp": 1.1, "ee": 52757}
+      {
+        "tipo": "Automóvil",
+        "factor_equivalencia": 0.0,
+        "fc": 0.5,
+        "fd": 1.0,
+        "fp": 1.0,
+        "ee": 100
+      },
+      {
+        "tipo": "Station wagon",
+        "factor_equivalencia": 0.0,
+        "fc": 0.5,
+        "fd": 1.0,
+        "fp": 1.0,
+        "ee": 48
+      },
+      {
+        "tipo": "Camioneta (pickup/panel)",
+        "factor_equivalencia": 0.0,
+        "fc": 0.5,
+        "fd": 1.0,
+        "fp": 1.0,
+        "ee": 210
+      },
+      {
+        "tipo": "Combi rural",
+        "factor_equivalencia": 0.1,
+        "fc": 0.5,
+        "fd": 1.0,
+        "fp": 1.0,
+        "ee": 11479
+      },
+      {
+        "tipo": "Camión 2 ejes",
+        "factor_equivalencia": 4.5,
+        "fc": 0.5,
+        "fd": 1.0,
+        "fp": 1.1,
+        "ee": 309229
+      },
+      {
+        "tipo": "Camión 3 ejes",
+        "factor_equivalencia": 3.3,
+        "fc": 0.5,
+        "fd": 1.0,
+        "fp": 1.1,
+        "ee": 52757
+      }
     ]
   },
   "windepav": {

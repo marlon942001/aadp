@@ -30,4 +30,5 @@
 
 - TODO: aptas / requieren mejoramiento / aptas para reúso con suelo propio /
   requieren cantera / faltantes (Proyecto A: 15 aptas; C-03 y C-05 requieren cantera;
-  escenario con cantera Sinchao disponible: `requiere_cantera_en_estudio`).
+  escenario con `estudio_canteras` del input y cantera Sinchao disponible:
+  `requiere_cantera_en_estudio`).
